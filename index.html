@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>mini2</title>
+<link rel="stylesheet" href="vendor/holo-cards.css">
+<style>
+  @font-face {
+    font-family: 'PFanHuTuTi';
+    src: url('https://cdn.jsdelivr.net/npm/@fontpkg/p-fan-hu-tu-ti@0.357.0/PF%E9%A2%91%E5%87%A1%E8%83%A1%E6%B6%82%E4%BD%93%20PFanHuTuTi.ttf') format('truetype');
+    font-display: swap;
+  }
+  :root {
+    --text-primary: #323555;
+    --text-secondary: #50526D;
+    --brand-pink: #F07EAE;
+    --paper: #FFFDF8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    background: linear-gradient(180deg, #F6C1D6 0%, #FEE0EC 100%);
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: var(--text-primary);
+    overflow: hidden; user-select: none;
+  }
+
+  #brand { position: fixed; left: 20px; top: 20px; z-index: 10; display: flex; align-items: center; gap: 10px; }
+  #brand img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; box-shadow: 0 4px 14px rgba(176, 83, 128, .25); }
+  #brand span { font-size: 18px; font-weight: 600; letter-spacing: 2px; }
+
+  #stage { position: fixed; inset: 0; z-index: 1; }
+  #card  { position: fixed; inset: 0; z-index: 2; pointer-events: none; display: flex; align-items: center; justify-content: center; }
+  #hint  { position: fixed; left: 0; right: 0; bottom: 6vh; text-align: center; color: var(--text-secondary); font-size: 14px; letter-spacing: 1px; z-index: 10; pointer-events: none; }
+
+  .card-wrap {
+    width: min(72vw, 300px);
+    aspect-ratio: 5 / 7;
+    perspective: 1600px; opacity: 0; cursor: pointer; pointer-events: auto;
+    transition: transform .6s cubic-bezier(.2, .8, .3, 1.28), opacity .5s;
+  }
+  .card-inner { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.35, .1, .25, 1); }
+  .card-wrap.flipped .card-inner { transform: rotateY(180deg); }
+
+  .card-face {
+    position: absolute; inset: 0; border-radius: 14px;
+    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  }
+  .card-front { transform: rotateY(180deg); }
+  .card-face .holo-card {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    aspect-ratio: auto; background: transparent;
+    --card-edge: transparent; --card-glow: transparent;
+  }
+  .card-face .holo-card__rotator,
+  .card-face .holo-card__translater::before { box-shadow: none !important; }
+
+  #editBtn {
+    position: fixed; right: 18px; top: 18px; z-index: 12;
+    height: 34px; padding: 0 16px; border-radius: 18px;
+    border: 1px solid rgba(240,126,174,.45); background: rgba(255,255,255,.8);
+    color: var(--brand-pink); font-size: 12px; font-weight: 600; letter-spacing: 1px; cursor: pointer;
+  }
+  #editor {
+    position: fixed; inset: 0; z-index: 30; display: none;
+    background: rgba(40,42,60,.45); backdrop-filter: blur(3px);
+    align-items: center; justify-content: center;
+  }
+  #editor.show { display: flex; }
+  .ed-panel {
+    width: min(92vw, 560px); height: min(82vh, 640px);
+    background: #fff; border-radius: 18px; padding: 16px;
+    display: flex; flex-direction: column;
+    box-shadow: 0 24px 70px rgba(40,42,60,.35);
+  }
+  .ed-head { font-size: 15px; font-weight: 700; color: var(--text-primary); margin-bottom: 10px; }
+  .ed-head span { display: block; font-size: 11px; font-weight: 400; color: #9a9cad; margin-top: 4px; }
+  #edText {
+    flex: 1; width: 100%; resize: none;
+    border: 1px solid #e3e3ee; border-radius: 10px; padding: 12px;
+    font-family: "SFMono-Regular", Consolas, monospace; font-size: 12px; line-height: 1.6;
+    color: #323555; background: #fafafd; outline: none;
+  }
+  .ed-foot { display: flex; gap: 10px; justify-content: flex-end; margin-top: 12px; }
+  .ed-foot button {
+    height: 40px; padding: 0 20px; border-radius: 20px; border: none;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  #edReset { background: #f2f2f7; color: #6b6d80; margin-right: auto; }
+  #edCancel { background: #f2f2f7; color: #6b6d80; }
+  #edSave { background: linear-gradient(135deg, #F07EAE, #FF97C2); color: #fff; }
+</style>
+</head>
+<body>
+  <div id="brand"><img src="img/logo.jpg" alt="mini2"><span>mini2</span></div>
+  <div id="stage"></div>
+  <div id="card"></div>
+  <div id="hint">加载中…</div>
+  <button id="editBtn">编辑内容</button>
+  <div id="editor">
+    <div class="ed-panel">
+      <div class="ed-head">编辑卡片内容（JSON）<span>改完点「保存并刷新」</span></div>
+      <textarea id="edText" spellcheck="false"></textarea>
+      <div class="ed-foot">
+        <button id="edReset">恢复默认</button>
+        <button id="edCancel">取消</button>
+        <button id="edSave">保存并刷新</button>
+      </div>
+    </div>
+  </div>
+
+<script type="module">
+import { createHoloCard } from "https://esm.sh/@kongyo2/cards-css@0.5.0";
+import { createPackOpener } from "https://esm.sh/pack-opener-js@0.6.1?deps=pixi.js@8.20.0";
+
+const stage = document.getElementById('stage');
+const cardEl = document.getElementById('card');
+const hint  = document.getElementById('hint');
+const hintEl = document.getElementById('hint');
+
+// 内容：优先浏览器本地保存的，其次 content.json
+const LS_KEY = 'mini2_content';
+let content = null;
+try { const s = localStorage.getItem(LS_KEY); if (s) content = JSON.parse(s); } catch (e) {}
+if (!content || !content.scenes) {
+  content = await (await fetch('content.json', { cache: 'no-store' })).json();
+}
+const scenes = content.scenes;
+
+// ---- 内容编辑器 ----
+(function setupEditor() {
+  const btn = document.getElementById('editBtn');
+  const ed  = document.getElementById('editor');
+  const ta  = document.getElementById('edText');
+  btn.addEventListener('click', () => {
+    ta.value = JSON.stringify(content, null, 2);
+    ed.classList.add('show');
+  });
+  document.getElementById('edCancel').addEventListener('click', () => ed.classList.remove('show'));
+  document.getElementById('edReset').addEventListener('click', () => {
+    localStorage.removeItem(LS_KEY);
+    location.reload();
+  });
+  document.getElementById('edSave').addEventListener('click', () => {
+    try {
+      const obj = JSON.parse(ta.value);
+      if (!obj.scenes || !Array.isArray(obj.scenes) || !obj.scenes.length) throw new Error('缺少 scenes 数组');
+      localStorage.setItem(LS_KEY, JSON.stringify(obj));
+      location.reload();
+    } catch (e) {
+      alert('JSON 格式有误：' + e.message);
+    }
+  });
+})();
+const LEVEL_EFFECT = { C: 'holo', B: 'aurora', A: 'prism', S: 'gold', SS: 'rainbow', SSR: 'oilslick' };
+const LEVEL_POOL = ['C','C','C','B','B','B','A','A','A','S','S','SS','SSR'];
+const SCENE_FIXED = -1;
+const scene = scenes[SCENE_FIXED >= 0 ? SCENE_FIXED : Math.floor(Math.random() * scenes.length)];
+const yi = scene.yi;
+const level = LEVEL_POOL[Math.floor(Math.random() * LEVEL_POOL.length)];
+const effect = LEVEL_EFFECT[level];
+
+// ---- 画布工具 ----
+function loadImage(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function drawCover(ctx, img, x, y, w, h, r) {
+  const ir = img.width / img.height, tr = w / h;
+  let sw, sh, sx, sy;
+  if (ir > tr) { sh = img.height; sw = img.height * tr; sx = (img.width - sw) / 2; sy = 0; }
+  else { sw = img.width; sh = img.width / tr; sx = 0; sy = (img.height - sh) / 2; }
+  ctx.save();
+  roundRect(ctx, x, y, w, h, r); ctx.clip();
+  ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+  ctx.restore();
+}
+function wrapText(ctx, text, maxWidth) {
+  const lines = []; let line = '';
+  for (const ch of text) {
+    const test = line + ch;
+    if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = ch; }
+    else line = test;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+async function buildFront(scene) {
+  const W = 750, H = 1050, pad = 34, r = 22;
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#FFFDF8';
+  roundRect(ctx, 0, 0, W, H, r); ctx.fill();
+  const px = pad, py = pad, pw = W - pad * 2, ph = 792;
+  const img = await loadImage(scene.img);
+  drawCover(ctx, img, px, py, pw, ph, 4);
+  ctx.fillStyle = 'rgba(80,82,109,0.30)';
+  ctx.font = '500 20px "PingFang SC", -apple-system, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('m i n i 2', W / 2, py + ph + (H - py - ph) / 2);
+  return canvas.toDataURL('image/png');
+}
+
+async function buildBack(scene, yi, level) {
+  try { await document.fonts.load('400 34px "PFanHuTuTi"'); } catch (e) {}
+  const W = 750, H = 1050, pad = 56, r = 22;
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#FFFDF8';
+  roundRect(ctx, 0, 0, W, H, r); ctx.fill();
+
+  ctx.save();
+  ctx.font = '400 18px "PFanHuTuTi", "KaiTi", serif';
+  ctx.fillStyle = 'rgba(110, 112, 125, 0.075)';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  for (let wy = -10; wy < H + 20; wy += 56) {
+    for (let wx = -10; wx < W + 40; wx += 86) {
+      ctx.fillText('mini2', wx, wy);
+    }
+  }
+  ctx.restore();
+
+  const emoSize = 40, storySize = 34, storyLH = 56, attrSize = 30;
+  ctx.font = `${storySize}px "PFanHuTuTi", "KaiTi", serif`;
+  const lines = wrapText(ctx, scene.story, W - pad * 2);
+
+  // 中间内容：居左 + 垂直居中（略偏上，给底部留位）
+  const blockH = emoSize + 20 + lines.length * storyLH;
+  let y = (H - blockH) / 2 - 24;
+
+  // 恋爱状态：居中 + —— xx ——
+  ctx.fillStyle = '#F07EAE';
+  ctx.font = `${emoSize}px "PFanHuTuTi", "KaiTi", serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.fillText('—— ' + scene.emotion + ' ——', W / 2, y);
+  y += emoSize + 20;
+
+  // 故事：居左
+  ctx.fillStyle = '#4a4d63';
+  ctx.font = `${storySize}px "PFanHuTuTi", "KaiTi", serif`;
+  ctx.textAlign = 'left';
+  for (const line of lines) { ctx.fillText(line, pad, y); y += storyLH; }
+
+  // 底部居中：宜 + 时光
+  ctx.fillStyle = 'rgba(80, 82, 109, 0.72)';
+  ctx.font = `${attrSize}px "PFanHuTuTi", "KaiTi", serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText(`宜 ${yi}    ·    时光 ${level}`, W / 2, H - 96);
+
+  return canvas.toDataURL('image/png');
+}
+
+// ---- 构建卡片 ----
+const wrap = document.createElement('div');
+wrap.className = 'card-wrap';
+const inner = document.createElement('div');
+inner.className = 'card-inner';
+
+const frontURL = await buildFront(scene);
+const backURL  = await buildBack(scene, yi, level);
+
+const frontHolo = createHoloCard({ image: frontURL, effect, aspectRatio: 5 / 7, interactive: true, visual: { shineOpacity: 0.30 } }).element;
+const backHolo  = createHoloCard({ image: backURL,  effect, aspectRatio: 5 / 7, interactive: true, visual: { shineOpacity: 0.30 } }).element;
+
+const frontFace = document.createElement('div');
+frontFace.className = 'card-face card-front';
+frontFace.append(frontHolo);
+
+const backFace = document.createElement('div');
+backFace.className = 'card-face card-back';
+backFace.append(backHolo);
+
+inner.append(backFace, frontFace);
+wrap.append(inner);
+cardEl.append(wrap);
+
+// ---- 重力感应驱动镭射 ----
+function applyTilt(nx, ny) {
+  const px = (nx * 100).toFixed(1) + '%';
+  const py = (ny * 100).toFixed(1) + '%';
+  const rx = ((nx - 0.5) * 26).toFixed(2) + 'deg';
+  const ry = ((0.5 - ny) * 26).toFixed(2) + 'deg';
+  const fromCenter = Math.min(1, Math.hypot(nx - 0.5, ny - 0.5) * 2).toFixed(3);
+  for (const el of [frontHolo, backHolo]) {
+    if (!el) continue;
+    el.style.setProperty('--pointer-x', px);
+    el.style.setProperty('--pointer-y', py);
+    el.style.setProperty('--background-x', px);
+    el.style.setProperty('--background-y', py);
+    el.style.setProperty('--rotate-x', rx);
+    el.style.setProperty('--rotate-y', ry);
+    el.style.setProperty('--pointer-from-center', fromCenter);
+    el.style.setProperty('--pointer-from-left', nx.toFixed(3));
+    el.style.setProperty('--pointer-from-top', ny.toFixed(3));
+  }
+}
+let gyroStarted = false;
+function startGyro() {
+  if (gyroStarted) return;
+  gyroStarted = true;
+  window.addEventListener('deviceorientation', (e) => {
+    if (e.gamma === null && e.beta === null) return;
+    const nx = Math.max(0.04, Math.min(0.96, ((e.gamma || 0) + 30) / 60));
+    const ny = Math.max(0.04, Math.min(0.96, ((e.beta || 0) + 30) / 60));
+    applyTilt(nx, ny);
+  });
+}
+if (typeof DeviceOrientationEvent !== 'undefined'
+    && typeof DeviceOrientationEvent.requestPermission === 'function') {
+  // iOS 13+ 需要用户手势授权
+  const btn = document.createElement('button');
+  btn.textContent = '开启重力感应';
+  btn.style.cssText = 'position:fixed;left:50%;bottom:5vh;transform:translateX(-50%);z-index:20;height:40px;padding:0 22px;border-radius:20px;border:none;background:linear-gradient(135deg,#F07EAE,#FF97C2);color:#fff;font-size:13px;font-weight:600;letter-spacing:1px;box-shadow:0 8px 22px rgba(240,126,174,.4);';
+  btn.addEventListener('click', async () => {
+    try {
+      const p = await DeviceOrientationEvent.requestPermission();
+      if (p === 'granted') { startGyro(); btn.remove(); }
+    } catch (e) { console.error(e); }
+  });
+  document.body.appendChild(btn);
+} else if (typeof DeviceOrientationEvent !== 'undefined') {
+  startGyro();
+}
+
+// ---- 撒花 ----
+function confettiBurst() {
+  const cv = document.createElement('canvas');
+  cv.style.cssText = 'position:fixed;inset:0;z-index:3;pointer-events:none;';
+  document.body.append(cv);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = window.innerWidth, h = window.innerHeight;
+  cv.width = w * dpr; cv.height = h * dpr;
+  cv.style.width = w + 'px'; cv.style.height = h + 'px';
+  const ctx = cv.getContext('2d');
+  ctx.scale(dpr, dpr);
+  const cx = w / 2, cy = h * 0.40;
+  const colors = ['#F07EAE', '#FF97C2', '#FFD1E3', '#FFFFFF', '#F7C9D8', '#E85D9E'];
+  const parts = [];
+  for (let i = 0; i < 64; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = 2 + Math.random() * 7;
+    parts.push({
+      x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 3.2,
+      r: 2 + Math.random() * 4, rot: Math.random() * Math.PI, vr: (Math.random() - .5) * .35,
+      life: 1, color: colors[i % colors.length],
+      shape: Math.random() < .30 ? 'heart' : (Math.random() < .55 ? 'ribbon' : 'rect'),
+    });
+  }
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(34, now - last) / 16; last = now;
+    ctx.clearRect(0, 0, w, h);
+    let alive = 0;
+    for (const p of parts) {
+      if (p.life <= 0) continue;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.vy += 0.17 * dt; p.vx *= 0.995;
+      p.rot += p.vr * dt; p.life -= 0.011 * dt;
+      if (p.life <= 0) continue;
+      alive++;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+      ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      if (p.shape === 'ribbon') ctx.fillRect(-p.r * 0.4, -p.r * 1.6, p.r * 0.8, p.r * 3.2);
+      else if (p.shape === 'rect') ctx.fillRect(-p.r, -p.r * 0.6, p.r * 2, p.r * 1.2);
+      else {
+        const s = p.r;
+        ctx.beginPath();
+        ctx.arc(-s * 0.42, -s * 0.15, s * 0.52, 0, Math.PI * 2);
+        ctx.arc(s * 0.42, -s * 0.15, s * 0.52, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.92, s * 0.02); ctx.lineTo(s * 0.92, s * 0.02); ctx.lineTo(0, s * 1.05);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    }
+    if (alive) requestAnimationFrame(frame);
+    else cv.remove();
+  }
+  requestAnimationFrame(frame);
+}
+
+// ---- 过渡：停在牌面翻转那一刻 ----
+let cardsShown = false;
+let opener;
+function showCardBack() {
+  if (cardsShown) return;
+  cardsShown = true;
+  try { opener.destroy(); } catch (e) {}
+  stage.style.display = 'none';
+  stage.innerHTML = '';
+  wrap.style.transform = 'translateY(0) scale(1)';
+  wrap.style.opacity = 1;
+  hint.textContent = '点击卡片 · 翻面';
+}
+
+wrap.addEventListener('click', () => {
+  wrap.classList.toggle('flipped');
+  hint.textContent = wrap.classList.contains('flipped') ? '再点一下 · 翻回背面' : '点击卡片 · 翻面';
+});
+
+// ---- pack-opener-js 撕开（只换封面） ----
+try {
+  const cw = Math.min(window.innerWidth * 0.72, 300);
+  const ch = cw * 7 / 5;
+  const cardBox = {
+    left: (window.innerWidth - cw) / 2,
+    top: (window.innerHeight - ch) / 2,
+    width: cw,
+    height: ch,
+  };
+  opener = await createPackOpener(stage, {
+    variant: 'slice',
+    preset: 'classic',
+    assets: {
+      pack: { url: new URL('img/pack.png', location.href).href },
+      card: { url: frontURL },
+    },
+    layout: { card: { aspect: 5 / 7 }, pedestal: { widthRatio: 0 } },
+    rest: { card: cardBox },
+    theme: {
+      background: 'transparent',
+      glow: '#D9457F',
+      rim: '#F07EAE',
+      bloom: '#E85D9E',
+      beam: '#F07EAE',
+      spark: '#FFD9E8',
+      seam: '#F07EAE',
+      cardBack: {
+        top: '#FAD3E2', mid: '#F2A9C6', bottom: '#E88BB0',
+        sheen: '#FFFFFF', line: 'rgba(255,255,255,0.22)', emblem: 'rgba(240,126,174,0.55)',
+      },
+    },
+    slice: {
+      bladeSparks: 0.55, sparkSpeed: 340, sparkLifeMs: 950, sparkSize: 3.4, sparkGravity: 430,
+      burstSparks: 46, joltScale: 1.45, pourAlpha: 0.95, riseBloom: 1.25, twinkles: 12,
+    },
+  }, {
+    onEvent: (e) => {
+      console.log('EVENT', e.type, e.name || '');
+      if (e.type === 'opened') confettiBurst();
+      if (e.type === 'phase' && (e.name === 'flip' || e.name === 'beam')) showCardBack();
+    },
+  });
+  hint.textContent = '划开封口';
+} catch (err) {
+  hint.textContent = '加载失败：' + err.message;
+  console.error(err);
+}
+</script>
+</body>
+</html>
