@@ -2,167 +2,146 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>mini2</title>
-<link rel="stylesheet" href="vendor/holo-cards.css">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>mini2 · 卡片盒子 v2</title>
 <style>
+  @font-face {
+    font-family: 'JYunsaiKaai';
+    src: url('fonts/JyunsaiKaai-Regular.ttf') format('truetype');
+    font-weight: 100 900;
+    font-display: swap;
+  }
   @font-face {
     font-family: 'PFanHuTuTi';
     src: url('https://cdn.jsdelivr.net/npm/@fontpkg/p-fan-hu-tu-ti@0.357.0/PF%E9%A2%91%E5%87%A1%E8%83%A1%E6%B6%82%E4%BD%93%20PFanHuTuTi.ttf') format('truetype');
+    font-weight: 100 900;
     font-display: swap;
   }
-  :root {
-    --text-primary: #323555;
-    --text-secondary: #50526D;
-    --brand-pink: #F07EAE;
-    --paper: #FFFDF8;
+  html, body { margin: 0; height: 100%; overflow: hidden; background: linear-gradient(180deg, #F6C1D6 0%, #FEE0EC 100%); }
+  canvas { display: block; }
+  #cast {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 0; opacity: 0;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  html, body { height: 100%; }
-  body {
-    background: linear-gradient(180deg, #F6C1D6 0%, #FEE0EC 100%);
-    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-    color: var(--text-primary);
-    overflow: hidden; user-select: none;
+  body.card-shown #cast { opacity: 1; }
+  #glow {
+    position: fixed; left: 50%; top: 50%; width: 440px; height: 660px;
+    transform: translate(-50%, -50%); border-radius: 60px;
+    filter: blur(42px); opacity: 0; pointer-events: none; z-index: 2;
+    transition: opacity .4s ease;
   }
-
-  #brand { position: fixed; left: 20px; top: 20px; z-index: 10; display: flex; align-items: center; gap: 10px; }
-  #brand img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; box-shadow: 0 4px 14px rgba(176, 83, 128, .25); }
-  #brand span { font-size: 18px; font-weight: 600; letter-spacing: 2px; }
-
-  #stage { position: fixed; inset: 0; z-index: 1; }
-  #card  { position: fixed; inset: 0; z-index: 2; pointer-events: none; display: flex; align-items: center; justify-content: center; }
-  #hint  { position: fixed; left: 0; right: 0; bottom: 6vh; text-align: center; color: var(--text-secondary); font-size: 14px; letter-spacing: 1px; z-index: 10; pointer-events: none; }
-
-  .card-wrap {
-    width: min(72vw, 300px);
-    aspect-ratio: 5 / 7;
-    perspective: 1600px; opacity: 0; cursor: pointer; pointer-events: auto;
-    transition: transform .6s cubic-bezier(.2, .8, .3, 1.28), opacity .5s;
+  #glow.show { opacity: 1; animation: breathe 2.4s ease-in-out infinite; }
+  @keyframes breathe {
+    0%, 100% { opacity: .55; filter: blur(38px); }
+    50%      { opacity: 1;   filter: blur(54px); }
   }
-  .card-inner { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.35, .1, .25, 1); }
-  .card-wrap.flipped .card-inner { transform: rotateY(180deg); }
-
-  .card-face {
-    position: absolute; inset: 0; border-radius: 14px;
-    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  #hint {
+    position: fixed; left: 0; right: 0; bottom: 22px; text-align: center;
+    font: 13px -apple-system, "PingFang SC", sans-serif; color: #50526D;
+    letter-spacing: 1.5px; pointer-events: none; z-index: 8;
   }
-  .card-front { transform: rotateY(180deg); }
-  .card-face .holo-card {
-    position: absolute; inset: 0; width: 100%; height: 100%;
-    aspect-ratio: auto; background: transparent;
-    --card-edge: transparent; --card-glow: transparent;
+  /* 撕开封口层 */
+  #stage {
+    position: fixed; inset: 0; z-index: 6; touch-action: none;
+    opacity: 0; transition: opacity .3s ease;
   }
-  .card-face .holo-card__rotator,
-  .card-face .holo-card__translater::before { box-shadow: none !important; }
-
-  #editBtn {
-    position: fixed; right: 18px; top: 18px; z-index: 12;
-    height: 34px; padding: 0 16px; border-radius: 18px;
-    border: 1px solid rgba(240,126,174,.45); background: rgba(255,255,255,.8);
-    color: var(--brand-pink); font-size: 12px; font-weight: 600; letter-spacing: 1px; cursor: pointer;
+  #stage.ready { opacity: 1; }
+  #stage.done {
+    opacity: 0; pointer-events: none;
+    transition: opacity 1.15s ease;
   }
-  #editor {
-    position: fixed; inset: 0; z-index: 30; display: none;
-    background: rgba(40,42,60,.45); backdrop-filter: blur(3px);
-    align-items: center; justify-content: center;
-  }
-  #editor.show { display: flex; }
-  .ed-panel {
-    width: min(92vw, 560px); height: min(82vh, 640px);
-    background: #fff; border-radius: 18px; padding: 16px;
-    display: flex; flex-direction: column;
-    box-shadow: 0 24px 70px rgba(40,42,60,.35);
-  }
-  .ed-head { font-size: 15px; font-weight: 700; color: var(--text-primary); margin-bottom: 10px; }
-  .ed-head span { display: block; font-size: 11px; font-weight: 400; color: #9a9cad; margin-top: 4px; }
-  #edText {
-    flex: 1; width: 100%; resize: none;
-    border: 1px solid #e3e3ee; border-radius: 10px; padding: 12px;
-    font-family: "SFMono-Regular", Consolas, monospace; font-size: 12px; line-height: 1.6;
-    color: #323555; background: #fafafd; outline: none;
-  }
-  .ed-foot { display: flex; gap: 10px; justify-content: flex-end; margin-top: 12px; }
-  .ed-foot button {
-    height: 40px; padding: 0 20px; border-radius: 20px; border: none;
-    font-size: 13px; font-weight: 600; cursor: pointer;
-  }
-  #edReset { background: #f2f2f7; color: #6b6d80; margin-right: auto; }
-  #edCancel { background: #f2f2f7; color: #6b6d80; }
-  #edSave { background: linear-gradient(135deg, #F07EAE, #FF97C2); color: #fff; }
+  /* 3D 卡片画布默认隐藏，撕开后慢慢长出来 */
+  body > canvas { opacity: 0; transition: opacity 1.4s cubic-bezier(.45, .05, .2, 1); }
+  body.card-shown > canvas { opacity: 1; }
 </style>
 </head>
 <body>
-  <div id="brand"><img src="img/logo.jpg" alt="mini2"><span>mini2</span></div>
-  <div id="stage"></div>
-  <div id="card"></div>
-  <div id="hint">加载中…</div>
-  <button id="editBtn">编辑内容</button>
-  <div id="editor">
-    <div class="ed-panel">
-      <div class="ed-head">编辑卡片内容（JSON）<span>改完点「保存并刷新」</span></div>
-      <textarea id="edText" spellcheck="false"></textarea>
-      <div class="ed-foot">
-        <button id="edReset">恢复默认</button>
-        <button id="edCancel">取消</button>
-        <button id="edSave">保存并刷新</button>
-      </div>
-    </div>
-  </div>
+<canvas id="cast"></canvas>
+<div id="glow"></div>
+<div id="stage"></div>
+<div id="hint">正在加载…</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://esm.sh/three@0.180.0",
+    "three/addons/": "https://esm.sh/three@0.180.0/examples/jsm/"
+  }
+}
+</script>
 
 <script type="module">
-import { createHoloCard } from "https://esm.sh/@kongyo2/cards-css@0.5.0";
-import { createPackOpener } from "https://esm.sh/pack-opener-js@0.6.1?deps=pixi.js@8.20.0";
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { createPackOpener } from 'https://esm.sh/pack-opener-js@0.6.1?deps=pixi.js@8.20.0';
 
-const stage = document.getElementById('stage');
-const cardEl = document.getElementById('card');
-const hint  = document.getElementById('hint');
-const hintEl = document.getElementById('hint');
-
-// 内容：优先浏览器本地保存的，其次 content.json
+// ================= 内容 =================
 const LS_KEY = 'mini2_content';
-let content = null;
-try { const s = localStorage.getItem(LS_KEY); if (s) content = JSON.parse(s); } catch (e) {}
-if (!content || !content.scenes) {
-  content = await (await fetch('content.json', { cache: 'no-store' })).json();
-}
-const scenes = content.scenes;
+const LEVEL_COLORS = { C: '#5B9BE0', B: '#5B9BE0', A: '#5B9BE0', S: '#A07DE0', SR: '#E4574C', SSR: '#E0B34C' };
+const PAPERS = { blush: '#F7C7DA', cream: '#F7C7DA', sage: '#F7C7DA' };
 
-// ---- 内容编辑器 ----
-(function setupEditor() {
-  const btn = document.getElementById('editBtn');
-  const ed  = document.getElementById('editor');
-  const ta  = document.getElementById('edText');
-  btn.addEventListener('click', () => {
-    ta.value = JSON.stringify(content, null, 2);
-    ed.classList.add('show');
-  });
-  document.getElementById('edCancel').addEventListener('click', () => ed.classList.remove('show'));
-  document.getElementById('edReset').addEventListener('click', () => {
-    localStorage.removeItem(LS_KEY);
-    location.reload();
-  });
-  document.getElementById('edSave').addEventListener('click', () => {
-    try {
-      const obj = JSON.parse(ta.value);
-      if (!obj.scenes || !Array.isArray(obj.scenes) || !obj.scenes.length) throw new Error('缺少 scenes 数组');
-      localStorage.setItem(LS_KEY, JSON.stringify(obj));
-      location.reload();
-    } catch (e) {
-      alert('JSON 格式有误：' + e.message);
+async function loadContent() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) {
+      const j = JSON.parse(raw);
+      if (j && Array.isArray(j.scenes) && j.scenes.length) return j;
     }
-  });
-})();
-const LEVEL_EFFECT = { C: 'holo', B: 'aurora', A: 'prism', S: 'gold', SS: 'rainbow', SSR: 'oilslick' };
-const LEVEL_POOL = ['C','C','C','B','B','B','A','A','A','S','S','SS','SSR'];
-const SCENE_FIXED = -1;
-const scene = scenes[SCENE_FIXED >= 0 ? SCENE_FIXED : Math.floor(Math.random() * scenes.length)];
-const yi = scene.yi;
-const level = LEVEL_POOL[Math.floor(Math.random() * LEVEL_POOL.length)];
-const effect = LEVEL_EFFECT[level];
+  } catch (e) {}
+  try {
+    const r = await fetch('api/content', { cache: 'no-store' });
+    if (r.ok) {
+      const j = await r.json();
+      if (j && Array.isArray(j.scenes) && j.scenes.length) return j;
+    }
+  } catch (e) {}
+  return await (await fetch('content.json', { cache: 'no-store' })).json();
+}
 
-// ---- 画布工具 ----
-function loadImage(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
+const content = await loadContent();
+const scenes = content.scenes;
+const qScene = new URLSearchParams(location.search).get('scene');
+const idx = qScene != null ? Number(qScene) : Math.floor(Math.random() * scenes.length);
+const scene = scenes[idx] || scenes[0];
+const level = scene.level || 'A';
+
+async function ensureFonts() {
+  try {
+    await Promise.race([
+      Promise.allSettled([
+        document.fonts.load('400 34px "JYunsaiKaai"'),
+        document.fonts.load('400 72px "JYunsaiKaai"'),
+        document.fonts.load('500 48px "PingFang SC"'),
+        document.fonts.load('400 50px "PFanHuTuTi"'),
+      ]),
+      new Promise((r) => setTimeout(r, 12000)),
+    ]);
+  } catch (e) {}
+}
+await ensureFonts();
+
+// ================= 卡面绘制 =================
+const IMG_W = 750, IMG_H = 1155;
+
+function paperFor(emotion) {
+  if (emotion === '甜蜜' || emotion === '热恋' || emotion === '暧昧') return PAPERS.blush;
+  if (emotion === '冷战' || emotion === '争执') return PAPERS.sage;
+  return PAPERS.cream;
+}
+function hexToRgb(h) { const s = String(h).replace('#', ''); return [parseInt(s.slice(0,2),16), parseInt(s.slice(2,4),16), parseInt(s.slice(4,6),16)]; }
+function mixHex(a, b, t) {
+  const A = hexToRgb(a), B = hexToRgb(b);
+  return 'rgb(' + A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',') + ')';
+}
+function foilGrad(ctx, x0, y0, x1, y1, color) {
+  const g = ctx.createLinearGradient(x0, y0, x1, y1);
+  g.addColorStop(0, mixHex(color, '#ffffff', 0.55));
+  g.addColorStop(0.22, mixHex(color, '#ffffff', 0.06));
+  g.addColorStop(0.48, mixHex(color, '#ffffff', 0.82));
+  g.addColorStop(0.66, mixHex(color, '#ffffff', 0.12));
+  g.addColorStop(1, mixHex(color, '#000000', 0.24));
+  return g;
+}
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -172,10 +151,24 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
 }
-function drawCover(ctx, img, x, y, w, h, r) {
+function loadImage(src) {
+  return new Promise((res, rej) => {
+    const i = new Image();
+    i.crossOrigin = 'anonymous';
+    i.onload = () => res(i);
+    i.onerror = rej;
+    i.src = src;
+  });
+}
+function drawCover(ctx, img, x, y, w, h, r, focus) {
   const ir = img.width / img.height, tr = w / h;
   let sw, sh, sx, sy;
-  if (ir > tr) { sh = img.height; sw = img.height * tr; sx = (img.width - sw) / 2; sy = 0; }
+  if (focus) {
+    const scale = Math.max(w / img.width, h / img.height);
+    sw = w / scale; sh = h / scale;
+    sx = (img.width - sw) * (focus.x == null ? 0.5 : focus.x);
+    sy = (img.height - sh) * (focus.y == null ? 0.5 : focus.y);
+  } else if (ir > tr) { sh = img.height; sw = img.height * tr; sx = (img.width - sw) / 2; sy = 0; }
   else { sw = img.width; sh = img.width / tr; sx = 0; sy = (img.height - sh) / 2; }
   ctx.save();
   roundRect(ctx, x, y, w, h, r); ctx.clip();
@@ -184,7 +177,7 @@ function drawCover(ctx, img, x, y, w, h, r) {
 }
 function wrapText(ctx, text, maxWidth) {
   const lines = []; let line = '';
-  for (const ch of text) {
+  for (const ch of String(text || '')) {
     const test = line + ch;
     if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = ch; }
     else line = test;
@@ -192,256 +185,723 @@ function wrapText(ctx, text, maxWidth) {
   if (line) lines.push(line);
   return lines;
 }
-
-async function buildFront(scene) {
-  const W = 750, H = 1050, pad = 34, r = 22;
-  const canvas = document.createElement('canvas');
-  canvas.width = W; canvas.height = H;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#FFFDF8';
-  roundRect(ctx, 0, 0, W, H, r); ctx.fill();
-  const px = pad, py = pad, pw = W - pad * 2, ph = 792;
-  const img = await loadImage(scene.img);
-  drawCover(ctx, img, px, py, pw, ph, 4);
-  ctx.fillStyle = 'rgba(80,82,109,0.30)';
-  ctx.font = '500 20px "PingFang SC", -apple-system, sans-serif';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('m i n i 2', W / 2, py + ph + (H - py - ph) / 2);
-  return canvas.toDataURL('image/png');
-}
-
-async function buildBack(scene, yi, level) {
-  try { await document.fonts.load('400 34px "PFanHuTuTi"'); } catch (e) {}
-  const W = 750, H = 1050, pad = 56, r = 22;
-  const canvas = document.createElement('canvas');
-  canvas.width = W; canvas.height = H;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#FFFDF8';
-  roundRect(ctx, 0, 0, W, H, r); ctx.fill();
-
-  ctx.save();
-  ctx.font = '400 18px "PFanHuTuTi", "KaiTi", serif';
-  ctx.fillStyle = 'rgba(110, 112, 125, 0.075)';
-  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-  for (let wy = -10; wy < H + 20; wy += 56) {
-    for (let wx = -10; wx < W + 40; wx += 86) {
-      ctx.fillText('mini2', wx, wy);
+function paperTexture(ctx, W, H, base) {
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, W, H);
+  const B = 2;
+  const img = ctx.getImageData(0, 0, W, H);
+  const d = img.data;
+  for (let by = 0; by < H; by += B) {
+    for (let bx = 0; bx < W; bx += B) {
+      const n = (Math.random() - 0.5) * 42;
+      const yEnd = Math.min(by + B, H), xEnd = Math.min(bx + B, W);
+      for (let y = by; y < yEnd; y++) {
+        for (let x = bx; x < xEnd; x++) {
+          const i = (y * W + x) * 4;
+          d[i] += n; d[i + 1] += n; d[i + 2] += n * 0.85;
+        }
+      }
     }
   }
+  ctx.putImageData(img, 0, 0);
+
+  // 纤维
+  ctx.save();
+  for (let i = 0; i < 140; i++) {
+    const x = Math.random() * W, y = Math.random() * H;
+    const len = 10 + Math.random() * 60;
+    const a = Math.random() * Math.PI;
+    ctx.strokeStyle = 'rgba(120,72,84,' + (0.10 + Math.random() * 0.12).toFixed(3) + ')';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
+    ctx.stroke();
+  }
   ctx.restore();
+}
+function drawFoilFrame(ctx, W, H, color) {
+  ctx.save();
+  ctx.strokeStyle = foilGrad(ctx, 0, 0, W, H, color);
+  ctx.lineWidth = 2.5;
+  roundRect(ctx, 24, 24, W - 48, H - 48, 16); ctx.stroke();
+  ctx.lineWidth = 1;
+  roundRect(ctx, 33, 33, W - 66, H - 66, 8); ctx.stroke();
+  ctx.restore();
+}
 
-  const emoSize = 40, storySize = 34, storyLH = 56, attrSize = 30;
-  ctx.font = `${storySize}px "PFanHuTuTi", "KaiTi", serif`;
-  const lines = wrapText(ctx, scene.story, W - pad * 2);
+const foil = LEVEL_COLORS[level] || '#E0B34C';
+const HOLO_FX = { C: 0, B: 1, A: 2, S: 3, SR: 4, SS: 4, SSR: 5 }[level] ?? 2;
+const holoPtr = new THREE.Vector2();
+const HINTS = {
+  '想见你': '走到眼前，抱住。',
+  '玩游戏一小时': '挨着坐下，玩满一小时。',
+  '求暖床': '先捂热，再贴上来。',
+  '想抱抱': '贴上来，抱紧一点。',
+  '求原谅': '抱住，轻声求原谅。',
+  '金主显灵': '凑到耳边，讨一点零花。',
+  '想炫饭': '举到眼前，分一口。',
+  '夸我三句': '捧着脸，夸满三句。',
+  '带我出去玩': '牵起手，带出门。',
+  '想逛街': '挽住胳膊，慢慢逛。',
+  '说晚安': '贴着耳朵说晚安。',
+  '喂我吃饭': '吹凉了，喂进嘴里。',
+  '说爱我': '抱紧，把爱说出来。',
+};
 
-  // 中间内容：居左 + 垂直居中（略偏上，给底部留位）
-  const blockH = emoSize + 20 + lines.length * storyLH;
-  let y = (H - blockH) / 2 - 24;
+function drawSeal(ctx, cx, cy, r, text, ring) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.78)';
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r - 6, 0, Math.PI * 2);
+  ctx.strokeStyle = ring;
+  ctx.globalAlpha = 0.65;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#323555';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const size = text.length >= 3 ? 30 : text.length === 2 ? 38 : 46;
+  ctx.font = `600 ${size}px "PingFang SC", "Noto Sans SC", sans-serif`;
+  ctx.fillText(text, cx, cy + 1);
+  ctx.restore();
+}
 
-  // 恋爱状态：居中 + —— xx ——
+const PHOTO = { x: 33, y: 33, w: 684, h: 851, r: 46 };
+
+function drawFrontCopy(ctx) {
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
   ctx.fillStyle = '#F07EAE';
-  ctx.font = `${emoSize}px "PFanHuTuTi", "KaiTi", serif`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-  ctx.fillText('—— ' + scene.emotion + ' ——', W / 2, y);
-  y += emoSize + 20;
+  ctx.font = '600 26px "PingFang SC", "Noto Sans SC", sans-serif';
+  ctx.letterSpacing = '8px';
+  ctx.fillText('指令', IMG_W / 2, 948);
+  ctx.letterSpacing = '0px';
 
-  // 故事：居左
-  ctx.fillStyle = '#4a4d63';
-  ctx.font = `${storySize}px "PFanHuTuTi", "KaiTi", serif`;
+  const command = scene.command || '';
+  let cmdSize = 72;
+  ctx.fillStyle = '#323555';
+  ctx.font = `400 ${cmdSize}px "JYunsaiKaai", serif`;
+  while (cmdSize > 42 && ctx.measureText(command).width > IMG_W - 96) {
+    cmdSize -= 2;
+    ctx.font = `400 ${cmdSize}px "JYunsaiKaai", serif`;
+  }
+  ctx.fillText(command, IMG_W / 2, 1024);
+
+  const hint = HINTS[scene.command] || '';
+  if (hint) {
+    let hintSize = 34;
+    ctx.fillStyle = '#50526D';
+    ctx.font = `400 ${hintSize}px "JYunsaiKaai", serif`;
+    while (hintSize > 22 && ctx.measureText(hint).width > IMG_W - 80) {
+      hintSize -= 2;
+      ctx.font = `400 ${hintSize}px "JYunsaiKaai", serif`;
+    }
+    ctx.fillText(hint, IMG_W / 2, 1104);
+  }
+}
+
+async function paintPhoto(ctx, ox, oy) {
+  try {
+    const img = await loadImage(scene.img);
+    drawCover(ctx, img, ox + PHOTO.x, oy + PHOTO.y, PHOTO.w, PHOTO.h, PHOTO.r, { x: 0.5, y: 0.62 });
+  } catch (e) {}
+  ctx.save();
+  roundRect(ctx, ox + PHOTO.x, oy + PHOTO.y, PHOTO.w, PHOTO.h, PHOTO.r);
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.restore();
+  drawSeal(ctx, ox + 67 + 54, oy + 67 + 54, 54, level, foil);
+}
+
+async function buildFront() {
+  const c = document.createElement('canvas');
+  c.width = IMG_W; c.height = IMG_H;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#FDEEF4';
+  ctx.fillRect(0, 0, IMG_W, IMG_H);
+  await paintPhoto(ctx, 0, 0);
+  drawFrontCopy(ctx);
+  return c;
+}
+
+async function buildPaperFace() {
+  const c = document.createElement('canvas');
+  c.width = IMG_W; c.height = IMG_H;
+  const ctx = c.getContext('2d');
+  // 照片是浮在上面的另一层，卡面这里只留纸和文案
+  ctx.fillStyle = '#FDEEF4';
+  ctx.fillRect(0, 0, IMG_W, IMG_H);
+  // 照片下面的纸挖空。缝是透的，不在照片下沿涂一条粉边。
+  ctx.save();
+  roundRect(ctx, PHOTO.x, PHOTO.y, PHOTO.w, PHOTO.h, PHOTO.r);
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.fillStyle = '#000';
+  ctx.fill();
+  ctx.restore();
+  drawFrontCopy(ctx);
+  return c;
+}
+
+async function buildPhotoPlate() {
+  const c = document.createElement('canvas');
+  c.width = PHOTO.w; c.height = PHOTO.h;
+  const ctx = c.getContext('2d');
+  await paintPhoto(ctx, -PHOTO.x, -PHOTO.y);
+  return c;
+}
+
+function buildBack() {
+  const c = document.createElement('canvas');
+  c.width = IMG_W; c.height = IMG_H;
+  const ctx = c.getContext('2d');
+  paperTexture(ctx, IMG_W, IMG_H, paperFor(scene.emotion));
+  drawFoilFrame(ctx, IMG_W, IMG_H, foil);
+
+  const pad = 84;
+  const emoSize = 60, storySize = 51, storyLH = 84, attrSize = 42;
+  ctx.font = `${storySize}px "PFanHuTuTi", serif`;
+  const lines = wrapText(ctx, scene.story, IMG_W - pad * 2);
+  const blockH = emoSize + 24 + lines.length * storyLH;
+  let y = (IMG_H - blockH) / 2 - 20;
+
+  ctx.fillStyle = '#000000';
+  ctx.font = `${emoSize}px "PFanHuTuTi", serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.fillText('—— ' + scene.emotion + ' ——', IMG_W / 2, y);
+  y += emoSize + 24;
+
+  ctx.fillStyle = '#000000';
+  ctx.font = `${storySize}px "PFanHuTuTi", serif`;
   ctx.textAlign = 'left';
   for (const line of lines) { ctx.fillText(line, pad, y); y += storyLH; }
 
-  // 底部居中：宜 + 时光
-  ctx.fillStyle = 'rgba(80, 82, 109, 0.72)';
-  ctx.font = `${attrSize}px "PFanHuTuTi", "KaiTi", serif`;
-  ctx.textAlign = 'center';
-  ctx.fillText(`宜 ${yi}    ·    时光 ${level}`, W / 2, H - 96);
+  const footY = IMG_H - 108;
+  ctx.strokeStyle = 'rgba(80,82,109,.10)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(pad, footY - 50); ctx.lineTo(IMG_W - pad, footY - 50); ctx.stroke();
 
-  return canvas.toDataURL('image/png');
+  ctx.fillStyle = '#000000';
+  ctx.font = `${attrSize}px "PFanHuTuTi", serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('宜 ' + (scene.yi || ''), IMG_W / 2, footY);
+
+  ctx.fillStyle = '#000000';
+  ctx.font = '500 16px "PingFang SC", sans-serif';
+  ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+  ctx.fillText('m i n i 2', IMG_W - 54, IMG_H - 46);
+  return c;
 }
 
-// ---- 构建卡片 ----
-const wrap = document.createElement('div');
-wrap.className = 'card-wrap';
-const inner = document.createElement('div');
-inner.className = 'card-inner';
+const frontCanvas = await buildFront();
+const paperCanvas = await buildPaperFace();
+const photoCanvas = await buildPhotoPlate();
+const backCanvas = buildBack();
 
-const frontURL = await buildFront(scene);
-const backURL  = await buildBack(scene, yi, level);
+// ================= Three.js =================
+const CARD_W = 1.2936;   // 1.176 × 1.1（放大 10%）
+const CARD_H = CARD_W * IMG_H / IMG_W;
+// 纸张厚度用固定的薄纸板（参考贺卡舞台的 THICK = 0.012），
+// 不再按卡宽的百分之几挤出一块错开的厚芯。
+const THICK  = 0.012;
 
-const frontHolo = createHoloCard({ image: frontURL, effect, aspectRatio: 5 / 7, interactive: true, visual: { shineOpacity: 0.30 } }).element;
-const backHolo  = createHoloCard({ image: backURL,  effect, aspectRatio: 5 / 7, interactive: true, visual: { shineOpacity: 0.30 } }).element;
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.domElement.style.position = 'fixed';
+renderer.domElement.style.inset = '0';
+renderer.domElement.style.zIndex = '1';
+document.body.appendChild(renderer.domElement);
 
-const frontFace = document.createElement('div');
-frontFace.className = 'card-face card-front';
-frontFace.append(frontHolo);
+const scene3 = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, window.innerWidth / window.innerHeight, 0.1, 60);
+camera.position.set(0, 0, 8);
 
-const backFace = document.createElement('div');
-backFace.className = 'card-face card-back';
-backFace.append(backHolo);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene3.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
-inner.append(backFace, frontFace);
-wrap.append(inner);
-cardEl.append(wrap);
+const ambient = new THREE.AmbientLight(0xffffff, 0.88);
+scene3.add(ambient);
+const lamp = new THREE.PointLight(0xffffff, 4, 30, 2);
+lamp.position.set(0, 0, 5);
+scene3.add(lamp);
+const fill = new THREE.DirectionalLight(0xfff4ea, 0.42);
+fill.position.set(-3, 4, 6);
+scene3.add(fill);
 
-// ---- 重力感应驱动镭射 ----
-function applyTilt(nx, ny) {
-  const px = (nx * 100).toFixed(1) + '%';
-  const py = (ny * 100).toFixed(1) + '%';
-  const rx = ((nx - 0.5) * 26).toFixed(2) + 'deg';
-  const ry = ((0.5 - ny) * 26).toFixed(2) + 'deg';
-  const fromCenter = Math.min(1, Math.hypot(nx - 0.5, ny - 0.5) * 2).toFixed(3);
-  for (const el of [frontHolo, backHolo]) {
-    if (!el) continue;
-    el.style.setProperty('--pointer-x', px);
-    el.style.setProperty('--pointer-y', py);
-    el.style.setProperty('--background-x', px);
-    el.style.setProperty('--background-y', py);
-    el.style.setProperty('--rotate-x', rx);
-    el.style.setProperty('--rotate-y', ry);
-    el.style.setProperty('--pointer-from-center', fromCenter);
-    el.style.setProperty('--pointer-from-left', nx.toFixed(3));
-    el.style.setProperty('--pointer-from-top', ny.toFixed(3));
-  }
+function canvasTex(canvas) {
+  const t = new THREE.CanvasTexture(canvas);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
 }
-let gyroStarted = false;
-function startGyro() {
-  if (gyroStarted) return;
-  gyroStarted = true;
-  window.addEventListener('deviceorientation', (e) => {
-    if (e.gamma === null && e.beta === null) return;
-    const nx = Math.max(0.04, Math.min(0.96, ((e.gamma || 0) + 30) / 60));
-    const ny = Math.max(0.04, Math.min(0.96, ((e.beta || 0) + 30) / 60));
-    applyTilt(nx, ny);
-  });
-}
-if (typeof DeviceOrientationEvent !== 'undefined'
-    && typeof DeviceOrientationEvent.requestPermission === 'function') {
-  // iOS 13+ 需要用户手势授权
-  const btn = document.createElement('button');
-  btn.textContent = '开启重力感应';
-  btn.style.cssText = 'position:fixed;left:50%;bottom:5vh;transform:translateX(-50%);z-index:20;height:40px;padding:0 22px;border-radius:20px;border:none;background:linear-gradient(135deg,#F07EAE,#FF97C2);color:#fff;font-size:13px;font-weight:600;letter-spacing:1px;box-shadow:0 8px 22px rgba(240,126,174,.4);';
-  btn.addEventListener('click', async () => {
-    try {
-      const p = await DeviceOrientationEvent.requestPermission();
-      if (p === 'granted') { startGyro(); btn.remove(); }
-    } catch (e) { console.error(e); }
-  });
-  document.body.appendChild(btn);
-} else if (typeof DeviceOrientationEvent !== 'undefined') {
-  startGyro();
-}
+const frontTex = canvasTex(paperCanvas);
+const photoTex = canvasTex(photoCanvas);
+const backTex = canvasTex(backCanvas);
 
-// ---- 撒花 ----
-function confettiBurst() {
-  const cv = document.createElement('canvas');
-  cv.style.cssText = 'position:fixed;inset:0;z-index:3;pointer-events:none;';
-  document.body.append(cv);
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const w = window.innerWidth, h = window.innerHeight;
-  cv.width = w * dpr; cv.height = h * dpr;
-  cv.style.width = w + 'px'; cv.style.height = h + 'px';
-  const ctx = cv.getContext('2d');
-  ctx.scale(dpr, dpr);
-  const cx = w / 2, cy = h * 0.40;
-  const colors = ['#F07EAE', '#FF97C2', '#FFD1E3', '#FFFFFF', '#F7C9D8', '#E85D9E'];
-  const parts = [];
-  for (let i = 0; i < 64; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const sp = 2 + Math.random() * 7;
-    parts.push({
-      x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 3.2,
-      r: 2 + Math.random() * 4, rot: Math.random() * Math.PI, vr: (Math.random() - .5) * .35,
-      life: 1, color: colors[i % colors.length],
-      shape: Math.random() < .30 ? 'heart' : (Math.random() < .55 ? 'ribbon' : 'rect'),
-    });
-  }
-  let last = performance.now();
-  function frame(now) {
-    const dt = Math.min(34, now - last) / 16; last = now;
-    ctx.clearRect(0, 0, w, h);
-    let alive = 0;
-    for (const p of parts) {
-      if (p.life <= 0) continue;
-      p.x += p.vx * dt; p.y += p.vy * dt;
-      p.vy += 0.17 * dt; p.vx *= 0.995;
-      p.rot += p.vr * dt; p.life -= 0.011 * dt;
-      if (p.life <= 0) continue;
-      alive++;
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
-      ctx.translate(p.x, p.y); ctx.rotate(p.rot);
-      ctx.fillStyle = p.color;
-      if (p.shape === 'ribbon') ctx.fillRect(-p.r * 0.4, -p.r * 1.6, p.r * 0.8, p.r * 3.2);
-      else if (p.shape === 'rect') ctx.fillRect(-p.r, -p.r * 0.6, p.r * 2, p.r * 1.2);
-      else {
-        const s = p.r;
-        ctx.beginPath();
-        ctx.arc(-s * 0.42, -s * 0.15, s * 0.52, 0, Math.PI * 2);
-        ctx.arc(s * 0.42, -s * 0.15, s * 0.52, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(-s * 0.92, s * 0.02); ctx.lineTo(s * 0.92, s * 0.02); ctx.lineTo(0, s * 1.05);
-        ctx.closePath(); ctx.fill();
-      }
-      ctx.restore();
+const HOLO_GLSL = `
+  vec3 laser(vec2 uv, vec2 pointer, float fx) {
+    float slide = pointer.x * 0.7 + pointer.y * 0.45;
+    float diag = uv.x * 0.9 + uv.y * 1.2 + slide;
+    vec3 rainbow = 0.55 + 0.45 * cos(6.28318 * (diag * 1.35 + vec3(0.0, 0.33, 0.67)));
+    float band = pow(0.5 + 0.5 * sin(diag * 11.0), 3.0);
+    float soft = 0.5 + 0.5 * sin(diag * 3.4 + slide * 2.0);
+    vec3 tint = rainbow;
+    float amt = 0.1 + 0.22 * band;
+    if (fx < 0.5) {
+      amt = 0.08 + 0.26 * band;
+    } else if (fx < 1.5) {
+      tint = mix(vec3(0.35, 0.95, 0.8), vec3(0.62, 0.35, 1.0), soft);
+      amt = 0.1 + 0.2 * soft;
+    } else if (fx < 2.5) {
+      amt = 0.06 + 0.34 * pow(band, 2.2);
+    } else if (fx < 3.5) {
+      tint = vec3(1.0, 0.82, 0.38);
+      amt = 0.08 + 0.28 * pow(0.5 + 0.5 * sin(diag * 8.0), 4.0);
+    } else if (fx < 4.5) {
+      tint = 0.55 + 0.45 * cos(6.28318 * (diag * 0.65 + slide + vec3(0.0, 0.33, 0.67)));
+      amt = 0.12 + 0.22 * soft;
+    } else {
+      tint = 0.2 + 0.8 * cos(6.28318 * (diag * 1.8 + vec3(0.05, 0.28, 0.62)));
+      amt = 0.1 + 0.24 * band;
     }
-    if (alive) requestAnimationFrame(frame);
-    else cv.remove();
+    float spark = step(0.992, fract(sin(dot(floor(uv * vec2(70.0, 110.0) + slide), vec2(127.1, 311.7))) * 43758.5453));
+    return (tint * amt + tint * spark * 0.45) * 0.75 * 0.75;
   }
-  requestAnimationFrame(frame);
-}
-
-// ---- 过渡：停在牌面翻转那一刻 ----
-let cardsShown = false;
-let opener;
-function showCardBack() {
-  if (cardsShown) return;
-  cardsShown = true;
-  try { opener.destroy(); } catch (e) {}
-  stage.style.display = 'none';
-  stage.innerHTML = '';
-  wrap.style.transform = 'translateY(0) scale(1)';
-  wrap.style.opacity = 1;
-  hint.textContent = '点击卡片 · 翻面';
-}
-
-wrap.addEventListener('click', () => {
-  wrap.classList.toggle('flipped');
-  hint.textContent = wrap.classList.contains('flipped') ? '再点一下 · 翻回背面' : '点击卡片 · 翻面';
+`;
+// 正面是印在棉纸上的：光从左上铺开，细纤维朝光的一面发亮。不用环境反射，避免正中一道玻璃亮带。
+const PAPER_NOISE = `
+  float hash12(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+  }
+  float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), u.x),
+               mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), u.x), u.y);
+  }
+`;
+const frontMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uMap: { value: frontTex },
+    uCut: { value: 0.9 },
+    uPtr: { value: holoPtr },
+    uFx: { value: HOLO_FX },
+  },
+  toneMapped: false,
+  vertexShader: `
+    varying vec2 vUv;
+    varying vec3 vN;
+    varying vec3 vT;
+    varying vec3 vV;
+    void main() {
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      vUv = uv;
+      vN = normalMatrix * normal;
+      vT = normalMatrix * vec3(1.0, 0.0, 0.0);
+      vV = -mv.xyz;
+      gl_Position = projectionMatrix * mv;
+    }
+  `,
+  fragmentShader: `
+    uniform sampler2D uMap;
+    uniform float uCut;
+    uniform vec2 uPtr;
+    uniform float uFx;
+    varying vec2 vUv;
+    varying vec3 vN;
+    varying vec3 vT;
+    varying vec3 vV;
+    ${PAPER_NOISE}
+    ${HOLO_GLSL}
+    void main() {
+      vec4 tex = texture2D(uMap, vUv);
+      if (tex.a < uCut) discard;
+      vec3 base = tex.rgb;
+      vec3 N = normalize(vN);
+      vec3 T = normalize(vT);
+      vec3 B = normalize(cross(N, T));
+      vec3 V = normalize(vV);
+      vec3 L = normalize(vec3(-0.55, 0.72, 0.62));
+      vec2 q = vUv * vec2(1.0, 1.54);
+      // 细棉纸纤维：只轻轻拨一下法线，不往颜色上铺粗斑
+      vec2 tooth = vec2(noise(q * vec2(520.0, 210.0)), noise(q * vec2(210.0, 520.0) + 7.3)) - 0.5;
+      vec3 Nb = normalize(N - T * tooth.x * 0.05 - B * tooth.y * 0.05);
+      base *= 1.0 + 0.018 * (noise(q * vec2(640.0, 250.0)) - 0.5);
+      float ndl = max(dot(Nb, L), 0.0);
+      // 左上亮、右下慢慢暗，暗的一边不再压脏
+      float across = clamp(0.96 + 0.08 * (1.0 - vUv.x) + 0.04 * vUv.y, 0.94, 1.05);
+      vec3 col = base * (0.98 + 0.06 * ndl) * across;
+      col += laser(vUv, uPtr, uFx);
+      gl_FragColor = vec4(min(col, vec3(1.0)), 1.0);
+    }
+  `,
+});
+// 切口是这张纸的侧面：朝左上的光亮，背光的一侧暗，纤维铺到裁边上。
+const edgeMat = new THREE.ShaderMaterial({
+  uniforms: { uPaper: { value: new THREE.Color('#FDEEF4') } },
+  toneMapped: false,
+  vertexShader: `
+    varying vec3 vN;
+    varying vec3 vV;
+    varying vec3 vP;
+    void main() {
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      vN = normalMatrix * normal;
+      vV = -mv.xyz;
+      vP = position;
+      gl_Position = projectionMatrix * mv;
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 uPaper;
+    varying vec3 vN;
+    varying vec3 vV;
+    varying vec3 vP;
+    ${PAPER_NOISE}
+    void main() {
+      vec3 N = normalize(vN);
+      vec3 V = normalize(vV);
+      vec3 L = normalize(vec3(-0.55, 0.72, 0.62));
+      float fibre = noise(vP.xy * vec2(420.0, 160.0));
+      vec3 paper = uPaper * (0.985 + 0.03 * fibre);
+      vec3 edge = paper * (0.42 + 0.62 * max(dot(N, L), 0.0) + 0.08 * max(dot(N, V), 0.0));
+      gl_FragColor = vec4(edge, 1.0);
+    }
+  `,
 });
 
-// ---- pack-opener-js 撕开（只换封面） ----
+const RADIUS = 75 / IMG_W * CARD_W;   // 75px，和正面箔线同一个圆角
+function roundedShape(w, h, r) {
+  const s = new THREE.Shape();
+  const x = -w / 2, y = -h / 2;
+  s.moveTo(x + r, y);
+  s.lineTo(x + w - r, y);
+  s.absarc(x + w - r, y + r, r, -Math.PI / 2, 0, false);
+  s.lineTo(x + w, y + h - r);
+  s.absarc(x + w - r, y + h - r, r, 0, Math.PI / 2, false);
+  s.lineTo(x + r, y + h);
+  s.absarc(x + r, y + h - r, r, Math.PI / 2, Math.PI, false);
+  s.lineTo(x, y + r);
+  s.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5, false);
+  return s;
+}
+function mapShapeUV(geo, w, h, flipX) {
+  const pos = geo.attributes.position;
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < pos.count; i++) {
+    const u = pos.getX(i) / w + 0.5;
+    const v = pos.getY(i) / h + 0.5;
+    uv.setXY(i, flipX ? 1 - u : u, v);
+  }
+  uv.needsUpdate = true;
+}
+const shape = roundedShape(CARD_W, CARD_H, RADIUS);
+const faceGeo = new THREE.ShapeGeometry(shape, 16);
+mapShapeUV(faceGeo, CARD_W, CARD_H);
+const face = new THREE.Mesh(faceGeo, frontMat);
+face.position.z = 0.0005;
+
+// 只做侧面，不盖正面。盖住正面时切口的纸色会和照片抢深度，看起来像一道亮带。
+function sideWall(shape, depth) {
+  const pts = shape.extractPoints(16).shape;
+  const positions = [];
+  const indices = [];
+  const n = pts.length;
+  const last = pts[n - 1];
+  const count = last.distanceTo(pts[0]) < 1e-4 ? n - 1 : n;
+  for (let i = 0; i < count; i++) {
+    const a = pts[i];
+    const b = pts[(i + 1) % count];
+    const base = positions.length / 3;
+    positions.push(a.x, a.y, 0, a.x, a.y, -depth, b.x, b.y, -depth, b.x, b.y, 0);
+    indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+const body = new THREE.Mesh(sideWall(shape, THICK), edgeMat);
+
+const backGeo = new THREE.ShapeGeometry(shape, 16);
+mapShapeUV(backGeo, CARD_W, CARD_H, true);
+const backMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uMap: { value: backTex },
+    uPtr: { value: holoPtr },
+    uFx: { value: HOLO_FX },
+  },
+  toneMapped: false,
+  side: THREE.BackSide,
+  vertexShader: frontMat.vertexShader,
+  fragmentShader: `
+    uniform sampler2D uMap;
+    uniform vec2 uPtr;
+    uniform float uFx;
+    varying vec2 vUv;
+    ${HOLO_GLSL}
+    void main() {
+      vec3 col = texture2D(uMap, vUv).rgb;
+      col += laser(vUv, uPtr, uFx);
+      gl_FragColor = vec4(min(col, vec3(1.0)), 1.0);
+    }
+  `,
+});
+const backFace = new THREE.Mesh(backGeo, backMat);
+const shadowPts = shape.getPoints(8);
+backFace.position.set(0, 0, -THICK - 0.001);
+
+const card = new THREE.Group();
+card.add(body, face, backFace);
+card.rotation.order = 'YXZ';
+scene3.add(card);
+
+// 照片是没有厚度的一层，离开卡纸一点。正对时大小和印在纸上一样。
+const PHOTO_GAP = 0.055;
+const CAM_Z = 8;
+const photoFit = (CAM_Z - PHOTO_GAP) / CAM_Z;
+const photoW = PHOTO.w / IMG_W * CARD_W * photoFit;
+const photoH = PHOTO.h / IMG_H * CARD_H * photoFit;
+const photoR = PHOTO.r / IMG_W * CARD_W * photoFit;
+const photoX = (PHOTO.x + PHOTO.w / 2) / IMG_W * CARD_W - CARD_W / 2;
+const photoY = CARD_H / 2 - (PHOTO.y + PHOTO.h / 2) / IMG_H * CARD_H;
+const photoShape = roundedShape(photoW, photoH, photoR);
+const photoGeo = new THREE.ShapeGeometry(photoShape, 12);
+mapShapeUV(photoGeo, photoW, photoH);
+const photoMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uMap: { value: photoTex },
+    uCut: { value: 0.4 },
+    uPtr: { value: holoPtr },
+    uFx: { value: HOLO_FX },
+  },
+  toneMapped: false,
+  vertexShader: frontMat.vertexShader,
+  fragmentShader: frontMat.fragmentShader,
+});
+const photoFace = new THREE.Mesh(photoGeo, photoMat);
+const photoPlate = new THREE.Group();
+photoPlate.position.set(photoX, photoY, PHOTO_GAP);
+photoPlate.add(photoFace);
+card.add(photoPlate);
+
+// 落影在画布后面的一层上，只铺在背景上，不会盖到卡面
+const castEl = document.getElementById('cast');
+const castOrigin = new THREE.Vector3();
+const castEdge = new THREE.Vector3();
+const castTop = new THREE.Vector3();
+
+// ================= 交互 =================
+const ptr = { tx: 0, ty: 0, x: 0, y: 0, down: false };
+let flipped = false, flipTarget = 0, flipRot = 0;
+let dragging = false, startX = 0, startY = 0;
+
+let straighten = false;
+function setPtr(e) {
+  if (straighten) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  ptr.tx = ((e.clientX - r.left) / r.width) * 2 - 1;
+  ptr.ty = ((e.clientY - r.top) / r.height) * 2 - 1;
+}
+window.addEventListener('pointermove', setPtr, { passive: true });
+window.addEventListener('pointerdown', (e) => {
+  ptr.down = true; dragging = false; startX = e.clientX; startY = e.clientY; setPtr(e);
+}, { passive: true });
+window.addEventListener('pointermove', (e) => {
+  if (ptr.down && Math.hypot(e.clientX - startX, e.clientY - startY) > 8) dragging = true;
+}, { passive: true });
+window.addEventListener('pointerup', (e) => {
+  if (straighten) {
+    straighten = false;
+    ptr.tx = 0; ptr.ty = 0; ptr.x = 0; ptr.y = 0;
+    ptr.down = false; dragging = false;
+    return;
+  }
+  if (ptr.down && !dragging) {
+    flipped = !flipped;
+    flipTarget = flipped ? Math.PI : 0;
+    // 翻面后回正：把指针倾斜归零，正面就是 0°
+    ptr.tx = 0; ptr.ty = 0; ptr.x = 0; ptr.y = 0;
+    glowEl.classList.remove('show');
+  }
+  ptr.down = false; dragging = false;
+}, { passive: true });
+
+// ================= 等级光晕 =================
+const glowEl = document.getElementById('glow');
+glowEl.style.background = `radial-gradient(circle, ${LEVEL_COLORS[level] || '#E0B34C'} 0%, transparent 68%)`;
+
+// ================= 循环 =================
+const clock = new THREE.Clock();
+
+let cardsShown = false;
+let reveal = 1;
+let revealing = false;
+let revealStart = 0;
+const REVEAL_SEC = 1.4;
+function easeInOutCubic(t) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+function animate() {
+  requestAnimationFrame(animate);
+  clock.getDelta();
+  if (revealing) {
+    reveal = Math.min(1, (performance.now() - revealStart) / (REVEAL_SEC * 1000));
+    if (reveal >= 1) revealing = false;
+  }
+  const pop = cardsShown ? easeInOutCubic(Math.min(1, reveal)) : 1;
+
+  ptr.x += (ptr.tx - ptr.x) * 0.18;
+  ptr.y += (ptr.ty - ptr.y) * 0.18;
+
+  // 翻面插值（0 ↔ π）。松手和点按都回到正对，拖的时候照片贴着卡一起转。
+  flipRot += (flipTarget - flipRot) * 0.09;
+  card.scale.setScalar(0.55 + 0.45 * pop);
+  card.rotation.y = flipRot + ptr.x * 0.72;
+  card.rotation.x = -ptr.y * 0.58;
+  card.rotation.z = 0;
+  card.position.x = ptr.x * 0.055;
+  card.position.y = -ptr.y * 0.045 + (1 - pop) * -0.32;
+
+  lamp.position.set(-2.4, 3.2, 5.2);
+  fill.position.set(-3, 4, 6);
+
+  holoPtr.set(ptr.x, ptr.y);
+  camera.updateMatrixWorld();
+  card.updateMatrixWorld(true);
+  // 落影用卡片自己的朝向：形状和偏移都跟着转，不锁在屏幕右下。照片那一窗仍从影子里挖掉。
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const vw = window.innerWidth, vh = window.innerHeight;
+  if (castEl.width !== Math.floor(vw * dpr) || castEl.height !== Math.floor(vh * dpr)) {
+    castEl.width = Math.floor(vw * dpr);
+    castEl.height = Math.floor(vh * dpr);
+  }
+  const cg = castEl.getContext('2d');
+  cg.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cg.clearRect(0, 0, vw, vh);
+  cg.save();
+  cg.filter = 'blur(18px)';
+  cg.fillStyle = 'rgba(62, 18, 40, 0.55)';
+  cg.beginPath();
+  for (let i = 0; i < shadowPts.length; i++) {
+    const p = shadowPts[i];
+    castEdge.set(p.x * 1.04 + 0.12, p.y * 1.04 - 0.15, -0.03).applyMatrix4(card.matrixWorld);
+    castEdge.project(camera);
+    const sx = (castEdge.x * 0.5 + 0.5) * vw;
+    const sy = (-castEdge.y * 0.5 + 0.5) * vh;
+    if (i === 0) cg.moveTo(sx, sy);
+    else cg.lineTo(sx, sy);
+  }
+  cg.closePath();
+  cg.fill();
+  cg.restore();
+  const x0 = -CARD_W / 2 + PHOTO.x / IMG_W * CARD_W - 0.012;
+  const x1 = -CARD_W / 2 + (PHOTO.x + PHOTO.w) / IMG_W * CARD_W + 0.012;
+  const y1 = CARD_H / 2 - PHOTO.y / IMG_H * CARD_H + 0.012;
+  const y0 = CARD_H / 2 - (PHOTO.y + PHOTO.h) / IMG_H * CARD_H - 0.012;
+  cg.globalCompositeOperation = 'destination-out';
+  cg.beginPath();
+  for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) {
+    castOrigin.set(x, y, 0).applyMatrix4(card.matrixWorld);
+    castOrigin.project(camera);
+    const sx = (castOrigin.x * 0.5 + 0.5) * vw;
+    const sy = (-castOrigin.y * 0.5 + 0.5) * vh;
+    if (x === x0 && y === y0) cg.moveTo(sx, sy);
+    else cg.lineTo(sx, sy);
+  }
+  cg.closePath();
+  cg.fill();
+  cg.globalCompositeOperation = 'source-over';
+  castEl.style.opacity = cardsShown ? String(0.95 * Math.max(pop, 0)) : '0';
+
+  renderer.render(scene3, camera);
+}
+animate();
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ================= 撕开封口 =================
+const frontURL = frontCanvas.toDataURL('image/png');
+const stageEl = document.getElementById('stage');
+const hintEl = document.getElementById('hint');
+let opener = null;
+
+function showCard() {
+  if (cardsShown) return;
+  cardsShown = true;
+  // 首次拆开先展示背面（故事卡），点击才翻到正面看指令
+  flipped = true;
+  flipTarget = Math.PI;
+  flipRot = Math.PI;
+  ptr.tx = 0; ptr.ty = 0; ptr.x = 0; ptr.y = 0;
+  straighten = true;
+  reveal = 0;
+  revealStart = performance.now();
+  revealing = true;
+  card.scale.setScalar(0.55);
+  card.position.y = -0.32;
+  stageEl.classList.add('done');
+  document.body.classList.add('card-shown');
+  hintEl.textContent = '点击卡片 · 看指令';
+  glowEl.classList.remove('show');
+}
+
 try {
   const cw = Math.min(window.innerWidth * 0.72, 300);
-  const ch = cw * 7 / 5;
+  const ch = cw * 7.7 / 5;
   const cardBox = {
     left: (window.innerWidth - cw) / 2,
     top: (window.innerHeight - ch) / 2,
     width: cw,
     height: ch,
   };
-  opener = await createPackOpener(stage, {
+  const packW = cw * 1.05;
+  opener = await createPackOpener(stageEl, {
     variant: 'slice',
     preset: 'classic',
     assets: {
       pack: { url: new URL('img/pack.png', location.href).href },
       card: { url: frontURL },
     },
-    layout: { card: { aspect: 5 / 7 }, pedestal: { widthRatio: 0 } },
+    layout: {
+      pack: { widthRatio: packW / window.innerWidth, heightRatio: 1 },
+      card: { aspect: 5 / 7.7 },
+      pedestal: { widthRatio: 0 },
+    },
     rest: { card: cardBox },
     theme: {
       background: 'transparent',
-      glow: '#D9457F',
-      rim: '#F07EAE',
-      bloom: '#E85D9E',
-      beam: '#F07EAE',
-      spark: '#FFD9E8',
-      seam: '#F07EAE',
+      glow: '#D9457F', rim: '#F07EAE', bloom: '#E85D9E',
+      beam: '#F07EAE', spark: '#FFD9E8', seam: '#F07EAE',
       cardBack: {
         top: '#FAD3E2', mid: '#F2A9C6', bottom: '#E88BB0',
         sheen: '#FFFFFF', line: 'rgba(255,255,255,0.22)', emblem: 'rgba(240,126,174,0.55)',
       },
+    },
+    hint: { sweep: -1 },
+    interaction: { gapRatio: 0.05 },
+    motion: {
+      autoSliceMs: 640,
+      open: { ms: 1200, cardFrom: 0.82 },
     },
     slice: {
       bladeSparks: 0.55, sparkSpeed: 340, sparkLifeMs: 950, sparkSize: 3.4, sparkGravity: 430,
@@ -449,16 +909,18 @@ try {
     },
   }, {
     onEvent: (e) => {
-      console.log('EVENT', e.type, e.name || '');
-      if (e.type === 'opened') confettiBurst();
-      if (e.type === 'phase' && (e.name === 'flip' || e.name === 'beam')) showCardBack();
+      // 刀口走完再让卡片长出来，避免一撕开就满尺寸弹出
+      if (e.type === 'phase' && e.name === 'open') showCard();
     },
   });
-  hint.textContent = '划开封口';
+  stageEl.classList.add('ready');
+  hintEl.textContent = '划开封口';
 } catch (err) {
-  hint.textContent = '加载失败：' + err.message;
+  stageEl.classList.add('ready');
+  hintEl.textContent = '加载失败：' + err.message;
   console.error(err);
 }
+
 </script>
 </body>
 </html>
