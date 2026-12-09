@@ -16,14 +16,14 @@ function Lights() {
   return (
     <>
       <primitive object={target} />
-      <hemisphereLight args={['#fff7f4', '#f5c1b1', 0.72]} />
-      <ambientLight intensity={0.38} />
+      <hemisphereLight args={['#9eb0d8', '#1b1e2e', 0.45]} />
+      <ambientLight intensity={0.42} />
       <directionalLight
         castShadow
         target={target}
         position={[4.2, 12.5, 8.5]}
-        intensity={2.15}
-        color="#fff4e6"
+        intensity={1.15}
+        color="#fff6ea"
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
         shadow-camera-near={2}
@@ -52,15 +52,15 @@ export function Gallery({
       <Canvas
         shadows="percentage"
         dpr={[1, 1.75]}
-        camera={{ fov: 62, near: 0.08, far: 50, position: [0, 1.58, 0] }}
+        camera={{ fov: 62, near: 0.08, far: 180, position: [0, 1.58, 0] }}
         gl={{ antialias: true }}
         onCreated={({ gl }) => {
           gl.toneMapping = THREE.ACESFilmicToneMapping
           gl.toneMappingExposure = 1.05
         }}
       >
-        <color attach="background" args={['#f8e4dc']} />
-        <fog attach="fog" args={['#f8e4dc', 14, 32]} />
+        <color attach="background" args={['#070b18']} />
+        <fog attach="fog" args={['#070b18', 22, 78]} />
         <Lights />
         <Corridor />
         <Suspense fallback={null}>

@@ -102,7 +102,7 @@ input {
   display: grid;
   place-items: end center;
   padding: 28px;
-  background: linear-gradient(to top, rgba(245, 193, 177, 0.72), rgba(255, 151, 194, 0.16) 48%, rgba(50, 53, 85, 0.08));
+  background: linear-gradient(to top, rgba(7, 11, 24, 0.42), rgba(7, 11, 24, 0.08) 46%, rgba(7, 11, 24, 0.18));
 }
 
 .gate-stack {

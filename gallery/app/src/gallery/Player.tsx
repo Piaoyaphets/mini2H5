@@ -11,7 +11,7 @@ export function Player({ enabled }: { enabled: boolean }) {
   const keys = useRef<Record<string, boolean>>({})
   const origin = startPose()
   const yaw = useRef(origin.yaw)
-  const pitch = useRef(-0.02)
+  const pitch = useRef(-0.28)
   const position = useRef(new THREE.Vector3(...origin.position))
   const dragging = useRef(false)
   const travel = useRef(0)
