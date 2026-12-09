@@ -3,7 +3,8 @@ import { CATALOG_VERSION, SEED_CARDS, type CardRecord } from '../data/cards'
 const STORAGE_KEY = 'card-gallery.cards.v1'
 
 function isSafeImage(image: string): boolean {
-  return image.startsWith('/cards/') && !image.includes('..') && !image.includes('\\') && !image.includes(':')
+  const prefix = `${import.meta.env.BASE_URL}cards/`
+  return image.startsWith(prefix) && !image.includes('..') && !image.includes('\\') && !image.includes(':')
 }
 
 function isCard(value: unknown): value is CardRecord {
