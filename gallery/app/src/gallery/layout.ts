@@ -32,11 +32,17 @@ export function cardPlacement(index: number) {
   }
 }
 
+/** 视线沿台阶坡面连续升高，跨阶时不再整级跳。 */
+export function eyeHeight(z: number): number {
+  const clamped = Math.min(STEP_COUNT * TREAD, Math.max(0, z))
+  return (clamped / TREAD + 1) * RISER + EYE
+}
+
 export function startPose() {
   const z = TREAD * 0.42
   return {
     yaw: Math.PI,
-    position: [0, stepTop(stepIndexAt(z)) + EYE, z] as [number, number, number],
+    position: [0, eyeHeight(z), z] as [number, number, number],
   }
 }
 
@@ -44,5 +50,5 @@ export function clampWalker(x: number, z: number): [number, number, number] {
   const half = STAIR_WIDTH / 2 - WALK_INSET
   const cx = Math.min(half, Math.max(-half, x))
   const cz = Math.min(STEP_COUNT * TREAD - 0.06, Math.max(0.06, z))
-  return [cx, stepTop(stepIndexAt(cz)) + EYE, cz]
+  return [cx, eyeHeight(cz), cz]
 }
