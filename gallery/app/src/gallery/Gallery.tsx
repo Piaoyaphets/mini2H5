@@ -16,7 +16,7 @@ function Lights() {
   return (
     <>
       <primitive object={target} />
-      <hemisphereLight args={['#9eb0d8', '#1b1e2e', 0.45]} />
+      <hemisphereLight args={['#d8d8de', '#1a1a1e', 0.4]} />
       <ambientLight intensity={0.42} />
       <directionalLight
         castShadow
@@ -59,7 +59,7 @@ export function Gallery({
           gl.toneMappingExposure = 1.05
         }}
       >
-        <fog attach="fog" args={['#0a1c3a', 28, 96]} />
+        <fog attach="fog" args={['#050506', 28, 96]} />
         <Lights />
         <Corridor />
         <Suspense fallback={null}>
