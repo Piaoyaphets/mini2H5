@@ -46,7 +46,7 @@ export default function App() {
       {walking && (
         <div className="hud">
           <p className="brand">时间长廊</p>
-          <p className="hint">{locked ? 'WASD 走动 · 鼠标转向 · 点开一个时刻' : 'WASD 走动 · 按住鼠标拖动 · 点开一个时刻'}</p>
+          <p className="hint">{locked ? 'WASD 沿台阶走 · 鼠标转向 · 点开一个时刻' : 'WASD 沿台阶走 · 按住鼠标拖动 · 点开一个时刻'}</p>
           {locked && <div className="crosshair" />}
         </div>
       )}

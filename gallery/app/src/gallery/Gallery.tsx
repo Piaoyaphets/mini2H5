@@ -4,12 +4,13 @@ import * as THREE from 'three'
 import type { CardRecord } from '../data/cards'
 import { Cards } from './Cards'
 import { Corridor } from './Corridor'
+import { startPose } from './layout'
 import { Player } from './Player'
 
 function Lights() {
   const target = useMemo(() => {
     const object = new THREE.Object3D()
-    object.position.set(7.2, 1.1, 3.4)
+    object.position.set(0, 5.5, 14)
     return object
   }, [])
 
@@ -21,17 +22,17 @@ function Lights() {
       <directionalLight
         castShadow
         target={target}
-        position={[4.2, 12.5, 8.5]}
+        position={[4.5, 18, -2]}
         intensity={1.15}
         color="#fff6ea"
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
         shadow-camera-near={2}
-        shadow-camera-far={32}
-        shadow-camera-left={-12}
-        shadow-camera-right={12}
-        shadow-camera-top={12}
-        shadow-camera-bottom={-12}
+        shadow-camera-far={70}
+        shadow-camera-left={-10}
+        shadow-camera-right={10}
+        shadow-camera-top={18}
+        shadow-camera-bottom={-10}
         shadow-bias={-0.0004}
       />
     </>
@@ -47,19 +48,20 @@ export function Gallery({
   enabled: boolean
   onSelect: (card: CardRecord) => void
 }) {
+  const origin = startPose()
   return (
     <div className="viewport" onContextMenu={(event) => event.preventDefault()}>
       <Canvas
         shadows="percentage"
         dpr={[1, 1.75]}
-        camera={{ fov: 62, near: 0.08, far: 180, position: [0, 1.58, 0] }}
+        camera={{ fov: 62, near: 0.08, far: 220, position: origin.position }}
         gl={{ antialias: true }}
         onCreated={({ gl }) => {
           gl.toneMapping = THREE.ACESFilmicToneMapping
           gl.toneMappingExposure = 1.05
         }}
       >
-        <fog attach="fog" args={['#050506', 28, 96]} />
+        <fog attach="fog" args={['#050506', 22, 78]} />
         <Lights />
         <Corridor />
         <Suspense fallback={null}>

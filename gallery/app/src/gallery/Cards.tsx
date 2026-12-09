@@ -3,7 +3,7 @@ import { useTexture } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { CardRecord } from '../data/cards'
-import { CARD_HEIGHT, CARD_SLOTS, CARD_WIDTH, cardPlacement } from './layout'
+import { CARD_HEIGHT, CARD_STEPS, CARD_WIDTH, cardPlacement } from './layout'
 import { pointerState } from './pointer'
 
 const PLAQUE_FONT = '600 64px "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif'
@@ -72,8 +72,7 @@ function readCardId(object: THREE.Object3D): string | null {
 function CardMount({ card, index, onSelect }: { card: CardRecord; index: number; onSelect: (card: CardRecord) => void }) {
   const texture = useTexture(card.image)
   const { gl } = useThree()
-  const slot = CARD_SLOTS[index]
-  const placement = cardPlacement(slot)
+  const placement = cardPlacement(index)
   const frame = useRef<THREE.Group>(null)
   const still = useMemo(
     () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -162,7 +161,7 @@ function Picker({ cards, enabled, onSelect }: { cards: CardRecord[]; enabled: bo
 }
 
 export function Cards({ cards, enabled, onSelect }: { cards: CardRecord[]; enabled: boolean; onSelect: (card: CardRecord) => void }) {
-  if (cards.length !== CARD_SLOTS.length) return null
+  if (cards.length !== CARD_STEPS.length) return null
   return (
     <>
       {cards.map((card, index) => (

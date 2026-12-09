@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { EYE, clampWalker, startPose } from './layout'
+import { clampWalker, startPose } from './layout'
 import { pointerState } from './pointer'
 
 const LOOK_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD'])
@@ -11,7 +11,7 @@ export function Player({ enabled }: { enabled: boolean }) {
   const keys = useRef<Record<string, boolean>>({})
   const origin = startPose()
   const yaw = useRef(origin.yaw)
-  const pitch = useRef(-0.28)
+  const pitch = useRef(0.22)
   const position = useRef(new THREE.Vector3(...origin.position))
   const dragging = useRef(false)
   const travel = useRef(0)
@@ -136,16 +136,15 @@ export function Player({ enabled }: { enabled: boolean }) {
       if (length > 0) {
         position.current.x += (moveX / length) * speed
         position.current.z += (moveZ / length) * speed
-        const [x, z] = clampWalker(position.current.x, position.current.z)
-        position.current.x = x
-        position.current.z = z
+        const [x, y, z] = clampWalker(position.current.x, position.current.z)
+        position.current.set(x, y, z)
       }
     }
 
-    position.current.y = EYE
     camera.position.copy(position.current)
     const canvas = gl.domElement
     canvas.dataset.x = position.current.x.toFixed(3)
+    canvas.dataset.y = position.current.y.toFixed(3)
     canvas.dataset.z = position.current.z.toFixed(3)
     canvas.dataset.yaw = yaw.current.toFixed(3)
   })

@@ -1,12 +1,10 @@
 import { useEffect, useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { ARC_END, ARC_START, WALK_INNER, WALK_OUTER } from './layout'
-import { buildArcFloor } from './geometry'
+import { RISER, STAIR_WIDTH, STEP_COUNT, TREAD } from './layout'
+import { buildStairRisers, buildStairTreads } from './geometry'
 
-const PATH_INNER = WALK_INNER - 0.18
-const PATH_OUTER = WALK_OUTER + 0.18
-const SNOW_COUNT = 520
+const SNOW_COUNT = 700
 const NIGHT = new THREE.Color('#050506')
 
 function useDisposed<T extends { dispose: () => void }>(resource: T): T {
@@ -67,12 +65,13 @@ function NightSky() {
 }
 
 function FallingSnow() {
+  const { camera } = useThree()
   const positions = useMemo(() => {
     const data = new Float32Array(SNOW_COUNT * 3)
     for (let i = 0; i < SNOW_COUNT; i += 1) {
-      data[i * 3] = THREE.MathUtils.randFloatSpread(70)
-      data[i * 3 + 1] = THREE.MathUtils.randFloat(-8, 18)
-      data[i * 3 + 2] = THREE.MathUtils.randFloatSpread(70)
+      data[i * 3] = THREE.MathUtils.randFloatSpread(36)
+      data[i * 3 + 1] = THREE.MathUtils.randFloat(-2, 28)
+      data[i * 3 + 2] = THREE.MathUtils.randFloat(-6, 42)
     }
     return data
   }, [])
@@ -92,13 +91,18 @@ function FallingSnow() {
     if (still) return
     const time = clock.elapsedTime
     const step = Math.min(delta, 0.05)
+    const cx = camera.position.x
+    const cy = camera.position.y
+    const cz = camera.position.z
     for (let i = 0; i < SNOW_COUNT; i += 1) {
-      positions[i * 3 + 1] -= speed[i] * step * 6
-      positions[i * 3] += Math.sin(time * 0.6 + i) * 0.004
-      if (positions[i * 3 + 1] < -8) {
-        positions[i * 3 + 1] = 16
-        positions[i * 3] = THREE.MathUtils.randFloatSpread(70)
-        positions[i * 3 + 2] = THREE.MathUtils.randFloatSpread(70)
+      const x = i * 3
+      positions[x + 1] -= speed[i] * step * 6
+      positions[x] += Math.sin(time * 0.6 + i) * 0.004
+      const far = Math.abs(positions[x] - cx) > 22 || Math.abs(positions[x + 2] - cz) > 22
+      if (positions[x + 1] < cy - 12 || far) {
+        positions[x + 1] = cy + THREE.MathUtils.randFloat(4, 16)
+        positions[x] = cx + THREE.MathUtils.randFloatSpread(28)
+        positions[x + 2] = cz + THREE.MathUtils.randFloatSpread(28)
       }
     }
     geometry.getAttribute('position').needsUpdate = true
@@ -118,14 +122,15 @@ function FallingSnow() {
 }
 
 export function Corridor() {
-  const path = useDisposed(useMemo(() => buildArcFloor(PATH_INNER, PATH_OUTER, 0, ARC_START, ARC_END, 48, 1, 4), []))
+  const treads = useDisposed(useMemo(() => buildStairTreads(STEP_COUNT, TREAD, RISER, STAIR_WIDTH), []))
+  const risers = useDisposed(useMemo(() => buildStairRisers(STEP_COUNT, TREAD, RISER, STAIR_WIDTH), []))
   const pathMap = useDisposed(useMemo(() => createPathTexture(), []))
 
   return (
     <group>
       <NightSky />
       <FallingSnow />
-      <mesh geometry={path} receiveShadow>
+      <mesh geometry={treads} receiveShadow>
         <meshStandardMaterial
           map={pathMap}
           roughness={0.72}
@@ -134,6 +139,9 @@ export function Corridor() {
           emissiveIntensity={0.18}
           side={THREE.DoubleSide}
         />
+      </mesh>
+      <mesh geometry={risers}>
+        <meshStandardMaterial color="#e7e0ea" roughness={0.86} emissive="#d9d3ea" emissiveIntensity={0.12} side={THREE.DoubleSide} />
       </mesh>
     </group>
   )

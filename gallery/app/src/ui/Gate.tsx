@@ -18,11 +18,11 @@ export function Gate({ onEnter }: { onEnter: () => void }) {
           <span className="days">在一起 {days} 天</span>
         </div>
         <section className="gate-card">
-          <p className="eyebrow">六个时刻 · 一条长廊</p>
+          <p className="eyebrow">六个时刻 · 万步台阶</p>
           <h1>时间长廊</h1>
-          <p className="lede">沿这条廊走走，点开一个时间点，就是和 TA 贴贴的那一刻。</p>
+          <p className="lede">沿台阶往上走，点开一个时间点，就是和 TA 贴贴的那一刻。</p>
           <button type="button" onClick={onEnter}>
-            走进长廊
+            走上台阶
           </button>
         </section>
       </div>

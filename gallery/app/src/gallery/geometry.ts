@@ -1,36 +1,24 @@
 import * as THREE from 'three'
 
-export function buildArcWall(
-  radius: number,
-  y0: number,
-  y1: number,
-  a0: number,
-  a1: number,
-  segments: number,
-  normalSign: number,
-): THREE.BufferGeometry {
-  const positions: number[] = []
-  const normals: number[] = []
-  const uvs: number[] = []
-  const indices: number[] = []
-
-  for (let i = 0; i <= segments; i += 1) {
-    const angle = a0 + ((a1 - a0) * i) / segments
-    const x = Math.sin(angle) * radius
-    const z = Math.cos(angle) * radius
-    const nx = Math.sin(angle) * normalSign
-    const nz = Math.cos(angle) * normalSign
-    positions.push(x, y0, z, x, y1, z)
-    normals.push(nx, 0, nz, nx, 0, nz)
-    const u = (i / segments) * 6
-    uvs.push(u, 0, u, 1)
+function pushQuad(
+  positions: number[],
+  normals: number[],
+  uvs: number[],
+  indices: number[],
+  corners: Array<[number, number, number]>,
+  normal: [number, number, number],
+  uv: Array<[number, number]>,
+) {
+  const base = positions.length / 3
+  for (let i = 0; i < 4; i += 1) {
+    positions.push(corners[i][0], corners[i][1], corners[i][2])
+    normals.push(normal[0], normal[1], normal[2])
+    uvs.push(uv[i][0], uv[i][1])
   }
+  indices.push(base, base + 1, base + 2, base, base + 2, base + 3)
+}
 
-  for (let i = 0; i < segments; i += 1) {
-    const base = i * 2
-    indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2)
-  }
-
+function finish(positions: number[], normals: number[], uvs: number[], indices: number[]) {
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3))
@@ -39,71 +27,112 @@ export function buildArcWall(
   return geometry
 }
 
-export function buildArcFloor(
-  innerRadius: number,
-  outerRadius: number,
-  y: number,
-  a0: number,
-  a1: number,
-  segments: number,
-  up: number,
-  uvSpan = 1,
-): THREE.BufferGeometry {
+export function buildStairTreads(stepCount: number, tread: number, riser: number, width: number): THREE.BufferGeometry {
   const positions: number[] = []
   const normals: number[] = []
   const uvs: number[] = []
   const indices: number[] = []
+  const half = width / 2
 
-  for (let i = 0; i < segments; i += 1) {
-    const start = a0 + ((a1 - a0) * i) / segments
-    const end = a0 + ((a1 - a0) * (i + 1)) / segments
-    const u0 = (i / segments) * uvSpan
-    const u1 = ((i + 1) / segments) * uvSpan
-    const corners: Array<[number, number, number, number]> = [
-      [innerRadius, start, u0, 0],
-      [outerRadius, start, u0, 1],
-      [innerRadius, end, u1, 0],
-      [outerRadius, end, u1, 1],
-    ]
-    const base = i * 4
-    for (const [radius, angle, u, v] of corners) {
-      positions.push(Math.sin(angle) * radius, y, Math.cos(angle) * radius)
-      normals.push(0, up, 0)
-      uvs.push(u, v)
-    }
-    if (up > 0) indices.push(base, base + 2, base + 1, base + 1, base + 2, base + 3)
-    else indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2)
+  for (let i = 0; i < stepCount; i += 1) {
+    const y = (i + 1) * riser
+    const z0 = i * tread
+    const z1 = z0 + tread
+    pushQuad(
+      positions,
+      normals,
+      uvs,
+      indices,
+      [
+        [-half, y, z0],
+        [half, y, z0],
+        [half, y, z1],
+        [-half, y, z1],
+      ],
+      [0, 1, 0],
+      [
+        [0, 0],
+        [0, 1],
+        [1, 1],
+        [1, 0],
+      ],
+    )
   }
 
-  const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3))
-  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
-  geometry.setIndex(indices)
-  return geometry
+  return finish(positions, normals, uvs, indices)
 }
 
-export function buildCap(angle: number, y0: number, y1: number, innerRadius: number, outerRadius: number): THREE.BufferGeometry {
-  const corners: Array<[number, number]> = [
-    [innerRadius, y0],
-    [outerRadius, y0],
-    [innerRadius, y1],
-    [outerRadius, y1],
-  ]
-  const positions = corners.flatMap(([radius, y]) => [Math.sin(angle) * radius, y, Math.cos(angle) * radius])
-  const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-  geometry.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 1, 1], 2))
-  geometry.setIndex([0, 1, 2, 1, 3, 2])
-  geometry.computeVertexNormals()
-  return geometry
-}
+export function buildStairRisers(stepCount: number, tread: number, riser: number, width: number): THREE.BufferGeometry {
+  const positions: number[] = []
+  const normals: number[] = []
+  const uvs: number[] = []
+  const indices: number[] = []
+  const half = width / 2
 
-export function buildRail(radius: number, y: number, a0: number, a1: number): THREE.TubeGeometry {
-  const points: THREE.Vector3[] = []
-  for (let i = 0; i <= 48; i += 1) {
-    const angle = a0 + ((a1 - a0) * i) / 48
-    points.push(new THREE.Vector3(Math.sin(angle) * radius, y, Math.cos(angle) * radius))
+  for (let i = 0; i < stepCount; i += 1) {
+    const y0 = i * riser
+    const y1 = y0 + riser
+    const z = i * tread
+    const x0 = -half
+    const x1 = half
+    pushQuad(
+      positions,
+      normals,
+      uvs,
+      indices,
+      [
+        [x0, y0, z],
+        [x0, y1, z],
+        [x1, y1, z],
+        [x1, y0, z],
+      ],
+      [0, 0, -1],
+      [
+        [0, 0],
+        [0, 1],
+        [1, 1],
+        [1, 0],
+      ],
+    )
+    pushQuad(
+      positions,
+      normals,
+      uvs,
+      indices,
+      [
+        [x0, y0, z + tread],
+        [x0, y1, z + tread],
+        [x0, y1, z],
+        [x0, y0, z],
+      ],
+      [-1, 0, 0],
+      [
+        [0, 0.05],
+        [0, 0.2],
+        [1, 0.2],
+        [1, 0.05],
+      ],
+    )
+    pushQuad(
+      positions,
+      normals,
+      uvs,
+      indices,
+      [
+        [x1, y0, z],
+        [x1, y1, z],
+        [x1, y1, z + tread],
+        [x1, y0, z + tread],
+      ],
+      [1, 0, 0],
+      [
+        [0, 0.8],
+        [0, 0.95],
+        [1, 0.95],
+        [1, 0.8],
+      ],
+    )
   }
-  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 80, 0.018, 8, false)
+
+  return finish(positions, normals, uvs, indices)
 }
