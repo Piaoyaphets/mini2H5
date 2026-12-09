@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useTexture } from '@react-three/drei'
-import { useThree } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { CardRecord } from '../data/cards'
 import { CARD_HEIGHT, CARD_SLOTS, CARD_WIDTH, cardPlacement } from './layout'
@@ -74,6 +74,18 @@ function CardMount({ card, index, onSelect }: { card: CardRecord; index: number;
   const { gl } = useThree()
   const slot = CARD_SLOTS[index]
   const placement = cardPlacement(slot)
+  const frame = useRef<THREE.Group>(null)
+  const still = useMemo(
+    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    [],
+  )
+
+  useFrame(({ clock }) => {
+    const node = frame.current
+    if (!node) return
+    const bob = still ? 0 : Math.sin(clock.elapsedTime * 0.42 + index * 0.85) * 0.05
+    node.position.y = placement.position[1] + bob
+  })
 
   useLayoutEffect(() => {
     texture.colorSpace = THREE.SRGBColorSpace
@@ -82,7 +94,7 @@ function CardMount({ card, index, onSelect }: { card: CardRecord; index: number;
   }, [texture, gl])
 
   return (
-    <group position={placement.position} rotation={[0, placement.yaw, 0]} userData={{ cardId: card.id }}>
+    <group ref={frame} position={placement.position} rotation={[0, placement.yaw, 0]} userData={{ cardId: card.id }}>
       <mesh position={[0, 0, -0.02]} castShadow receiveShadow>
         <boxGeometry args={[CARD_WIDTH + 0.14, CARD_HEIGHT + 0.14, 0.04]} />
         <meshStandardMaterial color="#fff7f4" roughness={0.72} />

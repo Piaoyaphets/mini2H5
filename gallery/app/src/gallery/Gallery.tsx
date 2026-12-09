@@ -59,8 +59,7 @@ export function Gallery({
           gl.toneMappingExposure = 1.05
         }}
       >
-        <color attach="background" args={['#070b18']} />
-        <fog attach="fog" args={['#070b18', 22, 78]} />
+        <fog attach="fog" args={['#0a1c3a', 28, 96]} />
         <Lights />
         <Corridor />
         <Suspense fallback={null}>
