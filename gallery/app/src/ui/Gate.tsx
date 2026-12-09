@@ -1,14 +1,31 @@
+import { daysTogether } from '../data/cards'
+
 export function Gate({ onEnter }: { onEnter: () => void }) {
+  const days = daysTogether()
+
   return (
     <div className="gate">
-      <section className="gate-card">
-        <p className="eyebrow">六张卡片 · 一条弧廊</p>
-        <h1>弧形卡片廊</h1>
-        <p className="lede">WASD 走动，鼠标转向。点开一张，看大图和一句说明。刷新之后，这六张还在。</p>
-        <button type="button" onClick={onEnter}>
-          进入画廊
-        </button>
-      </section>
+      <div className="gate-stack">
+        <div className="capsule" aria-label={`在一起 ${days} 天`}>
+          <span className="avatar me" aria-hidden="true">我</span>
+          <svg className="heart" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M12 20.2s-6.7-4.2-9.2-8.2C1 9.2 2.1 6 5.3 5.2 7.2 4.7 9 5.5 12 8.2c3-2.7 4.8-3.5 6.7-3 3.2.8 4.3 4 2.5 6.8-2.5 4-9.2 8.2-9.2 8.2z"
+            />
+          </svg>
+          <span className="avatar ta" aria-hidden="true">TA</span>
+          <span className="days">在一起 {days} 天</span>
+        </div>
+        <section className="gate-card">
+          <p className="eyebrow">六个时刻 · 一条长廊</p>
+          <h1>时间长廊</h1>
+          <p className="lede">沿这条廊走走，点开一个时间点，就是和 TA 贴贴的那一刻。</p>
+          <button type="button" onClick={onEnter}>
+            走进长廊
+          </button>
+        </section>
+      </div>
     </div>
   )
 }

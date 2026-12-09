@@ -6,15 +6,15 @@ import type { CardRecord } from '../data/cards'
 import { CARD_HEIGHT, CARD_SLOTS, CARD_WIDTH, cardPlacement } from './layout'
 import { pointerState } from './pointer'
 
-const PLAQUE_FONT = '600 72px "WenQuanYi Micro Hei", "Droid Sans Fallback", sans-serif'
+const PLAQUE_FONT = '600 64px "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif'
 
 function drawPlaque(canvas: HTMLCanvasElement, title: string) {
   const context = canvas.getContext('2d')
   if (!context) return
   context.clearRect(0, 0, canvas.width, canvas.height)
-  context.fillStyle = '#f6f1ea'
+  context.fillStyle = '#ffffff'
   context.fillRect(0, 0, canvas.width, canvas.height)
-  context.fillStyle = '#2b2622'
+  context.fillStyle = '#323555'
   context.font = PLAQUE_FONT
   context.textAlign = 'center'
   context.textBaseline = 'middle'
@@ -85,11 +85,11 @@ function CardMount({ card, index, onSelect }: { card: CardRecord; index: number;
     <group position={placement.position} rotation={[0, placement.yaw, 0]} userData={{ cardId: card.id }}>
       <mesh position={[0, 0, -0.02]} castShadow receiveShadow>
         <boxGeometry args={[CARD_WIDTH + 0.14, CARD_HEIGHT + 0.14, 0.04]} />
-        <meshStandardMaterial color="#f7f3ed" roughness={0.72} />
+        <meshStandardMaterial color="#fff7f4" roughness={0.72} />
       </mesh>
       <mesh position={[0, 0, 0.012]} castShadow>
         <planeGeometry args={[CARD_WIDTH + 0.05, CARD_HEIGHT + 0.05]} />
-        <meshStandardMaterial color="#2a2622" roughness={0.86} />
+        <meshStandardMaterial color="#ff97c2" roughness={0.86} />
       </mesh>
       <mesh
         position={[0, 0, 0.02]}

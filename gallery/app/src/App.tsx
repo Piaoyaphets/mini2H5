@@ -45,8 +45,8 @@ export default function App() {
       <Gallery cards={cards} enabled={walking} onSelect={selectCard} />
       {walking && (
         <div className="hud">
-          <p className="brand">弧形卡片廊</p>
-          <p className="hint">{locked ? 'WASD 移动 · 鼠标转向 · 点击卡片' : 'WASD 移动 · 按住鼠标拖动转向 · 点击卡片'}</p>
+          <p className="brand">时间长廊</p>
+          <p className="hint">{locked ? 'WASD 走动 · 鼠标转向 · 点开一个时刻' : 'WASD 走动 · 按住鼠标拖动 · 点开一个时刻'}</p>
           {locked && <div className="crosshair" />}
         </div>
       )}

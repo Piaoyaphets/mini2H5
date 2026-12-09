@@ -29,28 +29,28 @@ export function Corridor() {
         <meshStandardMaterial vertexColors roughness={0.9} metalness={0} />
       </mesh>
       <mesh geometry={ceiling}>
-        <meshStandardMaterial color="#f4efe8" roughness={0.96} side={THREE.DoubleSide} />
+        <meshStandardMaterial color="#fff6f3" roughness={0.96} side={THREE.DoubleSide} />
       </mesh>
       <mesh geometry={outerWall} receiveShadow>
-        <meshStandardMaterial color="#e7ddd2" roughness={0.94} side={THREE.DoubleSide} />
+        <meshStandardMaterial color="#f7e6e0" roughness={0.94} side={THREE.DoubleSide} />
       </mesh>
       <mesh geometry={innerWall} receiveShadow>
-        <meshStandardMaterial color="#e3d9ce" roughness={0.94} side={THREE.DoubleSide} />
+        <meshStandardMaterial color="#f8e3ea" roughness={0.94} side={THREE.DoubleSide} />
       </mesh>
       <mesh geometry={outerTrim}>
-        <meshStandardMaterial color="#c9b59a" roughness={0.8} />
+        <meshStandardMaterial color="#ff97c2" roughness={0.8} />
       </mesh>
       <mesh geometry={innerTrim}>
-        <meshStandardMaterial color="#c9b59a" roughness={0.8} />
+        <meshStandardMaterial color="#ff97c2" roughness={0.8} />
       </mesh>
       <mesh geometry={capStart} receiveShadow>
-        <meshStandardMaterial color="#ddd3c6" roughness={0.95} side={THREE.DoubleSide} />
+        <meshStandardMaterial color="#f4ddd8" roughness={0.95} side={THREE.DoubleSide} />
       </mesh>
       <mesh geometry={capEnd} receiveShadow>
-        <meshStandardMaterial color="#ddd3c6" roughness={0.95} side={THREE.DoubleSide} />
+        <meshStandardMaterial color="#f4ddd8" roughness={0.95} side={THREE.DoubleSide} />
       </mesh>
       <mesh geometry={rail}>
-        <meshStandardMaterial color="#5a4e43" roughness={0.38} metalness={0.62} />
+        <meshStandardMaterial color="#ff97c2" roughness={0.42} metalness={0.2} />
       </mesh>
       {bulbs.map((position, index) => (
         <group key={position.join(':')} position={position}>

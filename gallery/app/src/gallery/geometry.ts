@@ -52,8 +52,8 @@ export function buildArcFloor(
   const normals: number[] = []
   const colors: number[] = []
   const indices: number[] = []
-  const pale = new THREE.Color('#e3d0b8')
-  const warm = new THREE.Color('#c6a684')
+  const pale = new THREE.Color('#f8ddd4')
+  const warm = new THREE.Color('#f5c1b1')
 
   for (let i = 0; i < segments; i += 1) {
     const start = a0 + ((a1 - a0) * i) / segments

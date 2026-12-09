@@ -19,11 +19,11 @@ export function Detail({ card, onBack }: { card: CardRecord; onBack: () => void 
       >
         <img src={card.image} alt={card.title} />
         <div className="detail-copy">
-          <p className="eyebrow">这一张</p>
+          <p className="eyebrow">那一刻</p>
           <h2 id="detail-title">{card.title}</h2>
           <p className="caption">{card.caption}</p>
           <button ref={backRef} type="button" onClick={onBack}>
-            返回
+            回到廊里
           </button>
         </div>
       </section>

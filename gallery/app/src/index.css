@@ -1,7 +1,7 @@
 :root {
-  color: #241f1b;
-  background: #e7dfd4;
-  font-family: "Avenir Next", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "WenQuanYi Micro Hei", "Droid Sans Fallback", "Microsoft YaHei", sans-serif;
+  color: #323555;
+  background: #f5c1b1;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -19,7 +19,7 @@ body,
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #e7dfd4;
+  background: #f5c1b1;
 }
 
 button,
@@ -60,9 +60,10 @@ input {
   position: absolute;
   top: 22px;
   left: 24px;
-  color: #3a332c;
-  letter-spacing: 0.18em;
-  font-size: 13px;
+  color: #323555;
+  letter-spacing: 0.12em;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .hint {
@@ -71,9 +72,11 @@ input {
   bottom: 22px;
   transform: translateX(-50%);
   padding: 8px 14px;
-  border-radius: 999px;
-  background: rgba(255, 250, 244, 0.82);
-  color: #3a332c;
+  border-radius: 40px;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid #fff;
+  backdrop-filter: blur(10px);
+  color: #323555;
   font-size: 13px;
   letter-spacing: 0.04em;
   white-space: nowrap;
@@ -86,9 +89,9 @@ input {
   width: 10px;
   height: 10px;
   margin: -5px 0 0 -5px;
-  border: 1.5px solid rgba(255, 250, 244, 0.92);
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
   border-radius: 50%;
-  box-shadow: 0 0 0 1px rgba(40, 32, 24, 0.35);
+  box-shadow: 0 0 0 1px rgba(240, 126, 174, 0.85);
 }
 
 .gate,
@@ -99,35 +102,89 @@ input {
   display: grid;
   place-items: end center;
   padding: 28px;
-  background: linear-gradient(to top, rgba(36, 30, 24, 0.38), rgba(36, 30, 24, 0.05) 46%, rgba(36, 30, 24, 0.12));
+  background: linear-gradient(to top, rgba(245, 193, 177, 0.72), rgba(255, 151, 194, 0.16) 48%, rgba(50, 53, 85, 0.08));
+}
+
+.gate-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: min(560px, 100%);
+}
+
+.capsule {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 56px;
+  padding: 0 18px 0 8px;
+  border-radius: 40px;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid #fff;
+  backdrop-filter: blur(10px);
+  color: #323555;
+}
+
+.avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: #323555;
+}
+
+.avatar.me {
+  background: #f5c1b1;
+}
+
+.avatar.ta {
+  background: #ff97c2;
+}
+
+.heart {
+  width: 18px;
+  height: 18px;
+  color: #f07eae;
+}
+
+.days {
+  margin-left: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
 .detail-backdrop {
   z-index: 30;
   place-items: center;
-  background: rgba(32, 27, 22, 0.46);
+  background: rgba(50, 53, 85, 0.28);
 }
 
 .gate-card,
 .detail {
-  width: min(560px, 100%);
+  width: 100%;
   padding: 28px 28px 24px;
-  border-radius: 18px;
-  background: rgba(255, 250, 244, 0.94);
-  box-shadow: 0 18px 50px rgba(48, 36, 22, 0.16);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid #fff;
+  backdrop-filter: blur(10px);
 }
 
 .gate-card h1,
 .detail h2 {
   margin: 8px 0 0;
-  font-family: "Iowan Old Style", "Palatino Linotype", "Songti SC", "Noto Serif SC", "STSong", serif;
-  font-weight: 560;
-  font-size: 40px;
+  font-weight: 600;
+  font-size: 32px;
   letter-spacing: 0.04em;
+  color: #323555;
 }
 
 .eyebrow {
-  color: #8a7358;
+  color: #f07eae;
   font-size: 12px;
   letter-spacing: 0.16em;
 }
@@ -135,7 +192,7 @@ input {
 .lede,
 .caption {
   margin: 14px 0 0;
-  color: #4e453c;
+  color: #323555;
   font-size: 16px;
   line-height: 1.65;
 }
@@ -144,16 +201,17 @@ input {
 .detail button {
   margin-top: 22px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 50px;
   padding: 11px 22px;
-  background: #2c2723;
-  color: #f8f3ec;
+  background: #f07eae;
+  color: #323555;
+  font-weight: 600;
   cursor: pointer;
 }
 
 .gate button:focus-visible,
 .detail button:focus-visible {
-  outline: 2px solid #8a7358;
+  outline: 2px solid #323555;
   outline-offset: 3px;
 }
 
@@ -171,8 +229,8 @@ input {
   width: 100%;
   max-height: min(72vh, 760px);
   object-fit: contain;
-  border-radius: 10px;
-  background: #e7dfd4;
+  border-radius: 20px;
+  background: #f5c1b1;
 }
 
 .detail-copy {
