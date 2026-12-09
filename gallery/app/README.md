@@ -1,6 +1,6 @@
 # 弧形卡片廊
 
-公开页面是 https://mini2-eee.pages.dev/gallery/ 。源码在这个 `app/` 目录，构建结果写到上一级，给 Pages 直接当静态文件用。
+公开页面是 https://piaoyaphets.github.io/mini2H5/gallery/ 。源码在这个 `app/` 目录，构建结果写到上一级，给 GitHub Pages 直接当静态文件用。
 
 一条固定的弧形走廊，左右墙上挂着六张卡片。WASD 走动，鼠标转向，点开一张看大图和一句说明。卡片记在这台浏览器里，刷新后还在。
 

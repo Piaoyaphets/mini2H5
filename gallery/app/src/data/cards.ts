@@ -8,7 +8,7 @@ export type CardRecord = {
 // 这一廊固定六张。改完内容后把版本加一，浏览器会用新目录换掉本地保存的卡片。
 const cardImage = (file: string) => `${import.meta.env.BASE_URL}cards/${file}`
 
-export const CATALOG_VERSION = 2
+export const CATALOG_VERSION = 3
 
 export const SEED_CARDS: CardRecord[] = [
   {

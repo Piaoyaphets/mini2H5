@@ -2,7 +2,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
-  base: '/gallery/',
+  base: '/mini2H5/gallery/',
   plugins: [react()],
   server: {
     host: '127.0.0.1',
